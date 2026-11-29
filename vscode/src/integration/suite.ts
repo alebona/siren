@@ -231,6 +231,32 @@ export async function run(): Promise<void> {
     await waitFor(async () => ((await captured()) > before ? true : undefined), "the child process's value", 60000);
   });
 
+  await check("Snippet Insert puts the code at the cursor even when a non-code tab was last focused", async () => {
+    const file = path.join(ws, "snippet_target.py");
+    fs.writeFileSync(file, "def f():\n    \n    return 1\n");
+    const editor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
+    editor.selection = new vscode.Selection(1, 4, 1, 4);
+    // The snippet form is a webview: with it in front there's no active text editor.
+    await vscode.commands.executeCommand("siren.snippets.add");
+    await waitFor(() => (vscode.window.activeTextEditor === undefined ? true : undefined), "the form to take focus");
+    try {
+      await vscode.commands.executeCommand("siren.snippets.insert", {
+        name: "greet",
+        tags: [],
+        content: "print('hello')",
+        path: "",
+      });
+      const doc = await vscode.workspace.openTextDocument(file);
+      await waitFor(() => (doc.lineAt(1).text === "    print('hello')" ? true : undefined), "the snippet in the file");
+    } finally {
+      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+      const doc = await vscode.workspace.openTextDocument(file);
+      if (doc.isDirty) {
+        await doc.save();
+      }
+    }
+  });
+
   await check("Organize imports: PEP 8 groups through the command and the source action", async () => {
     fs.mkdirSync(path.join(ws, "loja"), { recursive: true });
     fs.writeFileSync(path.join(ws, "loja", "__init__.py"), "");

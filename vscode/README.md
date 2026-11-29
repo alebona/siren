@@ -29,6 +29,25 @@ for i in range(3):
 
 The rest of the API works too: `@siren.trace` logs a function's calls and return values, `siren.diff(a, b)` shows what changed between two objects, `siren.memory()` prints memory use, `with siren.catch():` prints a readable traceback, and `siren.breakpoint()` pauses and lists local variables.
 
+## Organize imports
+
+**Siren: Organize Imports** (Actions panel, or right-click in a Python file) sorts and groups the imports at the top of the file the way PEP 8 asks, in the same layout isort and Black use:
+
+```python
+from __future__ import print_function
+
+import os
+from datetime import datetime
+
+from django.http import HttpResponse, JsonResponse
+
+from shop.utils import format_price
+
+from .forms import OrderForm
+```
+
+It splits `import a, b`, merges `from x import ...` lines for the same module, wraps long lines in parentheses, keeps comments with their import, and never removes an import or touches imports inside functions or `try` blocks. It runs on your project's interpreter, so it works on Python 2.7 code too. To run it on every save, set `siren.imports.organizeOnSave`, or add `"source.organizeImports.siren": "explicit"` to `editor.codeActionsOnSave`.
+
 ## Code quality
 
 Python files are checked when you open or save them, and the results land in the **Problems** panel: unused imports and functions, bare `except:`, `pdb.set_trace()` or `breakpoint()` left in the code, TODO and FIXME comments, and functions whose cyclomatic complexity is above 10 (configurable). `Siren: Check Code Quality in Workspace` checks every file at once.
