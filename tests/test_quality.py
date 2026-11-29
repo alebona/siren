@@ -57,6 +57,15 @@ class TestDeadCode(unittest.TestCase):
         names = [name for name, _ in result["unused_defs"]]
         self.assertEqual(names, ["really_unused"])
 
+    def test_no_unused_defs_when_module_dispatches_through_globals(self):
+        source = textwrap.dedent("""
+            def op_one():
+                pass
+
+            OPS = dict((n, f) for n, f in globals().items() if n.startswith("op_"))
+        """)
+        self.assertEqual(quality.find_dead_code(source)["unused_defs"], [])
+
     def test_ignores_future_imports(self):
         source = "from __future__ import print_function\nimport os\n"
         names = [name for name, _ in quality.find_dead_code(source)["unused_imports"]]

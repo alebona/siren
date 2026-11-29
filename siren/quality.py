@@ -125,7 +125,10 @@ def find_dead_code(source, filename="<string>"):
     )
 
     defined = {}
-    for node in tree.body:
+    # A module that reads globals() (or vars()) may call any of its functions
+    # by name (dispatch tables, plugin registries): "unused" can't be told.
+    dynamic = "globals" in used_names or "vars" in used_names
+    for node in tree.body if not dynamic else []:
         if not isinstance(node, _DEF_TYPES):
             continue
         # Found by name or registered elsewhere, not called in this file:

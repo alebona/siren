@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { ActionsView } from "./actions";
 import { EnvChecker } from "./envCheck";
 import { EnvironmentInstaller } from "./environment";
+import { ImportOrganizer } from "./organizeImports";
 import { CallHighlighter } from "./highlight";
 import { RequestsView } from "./http";
 import { InlineValues } from "./inlineValues";
@@ -41,6 +42,7 @@ export function activate(context: vscode.ExtensionContext): void {
     calls,
     new CallHighlighter(calls),
     new EnvironmentInstaller(context, runtime),
+    new ImportOrganizer(runtime),
     new CallsView(calls, inline),
     // Internal: lets the integration tests read the workspace total.
     vscode.commands.registerCommand("siren._workspaceCallCount", () => calls.total()),

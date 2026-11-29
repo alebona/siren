@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- **Organize imports** (`Siren: Organize Imports`, Actions panel, or right-click): sorts and groups a file's imports the PEP 8 way, in the layout isort and Black use: `__future__`, standard library, third party, this project, relative, one blank line between groups. Splits `import a, b`, merges `from x import ...` lines for one module, wraps long ones in parentheses, keeps comments with their import, and never removes an import. It runs on the project's own Python, so **Python 2.7 projects work**, where isort and Ruff can't read the code. Turn it on at save with `siren.imports.organizeOnSave`, or `"editor.codeActionsOnSave": {"source.organizeImports.siren": "explicit"}`; set the wrap width with `siren.imports.lineLength` (79).
+- **Snippets: Insert always goes into your code.** Clicking it right after using the snippet form (or another non-code tab) used to only copy the code to the clipboard; it now inserts at the cursor of the last file you were in. **New snippet** with nothing selected starts from the cursor's line.
+- Code quality no longer reports unused functions in a module that calls them through `globals()` or `vars()`.
+
 ## 1.3.0
 
 Built for framework projects, starting with Django.

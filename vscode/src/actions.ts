@@ -89,6 +89,14 @@ export const GROUPS: Group[] = [
     icon: "code",
     actions: [
       {
+        label: "Organize imports",
+        description: "PEP 8",
+        tooltip:
+          "Sort and group this file's imports: __future__, standard library, third party, this project, relative. Works on Python 2.7 too.",
+        icon: "list-ordered",
+        command: "siren.organizeImports",
+      },
+      {
         label: "Check this file",
         tooltip: "Code quality for the current file: unused code, bare except, leftover breakpoints, TODOs, complexity",
         icon: "file-code",

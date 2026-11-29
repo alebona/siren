@@ -51,6 +51,14 @@ def op_quality(args):
     return {"files": files, "unparseable": unparseable}
 
 
+def op_organize_imports(args):
+    """Organize the imports of an editor's text (unsaved edits included)."""
+    from . import imports
+    roots = imports.source_roots(args.get("path"), args.get("workspace"))
+    text, reason = imports.organize(args["text"], roots, int(args.get("line_length", 79)))
+    return {"text": text, "changed": text != args["text"], "reason": reason}
+
+
 def op_scaffold(args):
     return [os.path.abspath(p) for p in scaffold.generate(args["template"], args["name"], args["path"])]
 

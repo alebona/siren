@@ -223,6 +223,17 @@ else:
         assert bridge("http_load", {"name": "itens"}, proj, env)["method"] == "POST"
         assert bridge("http_remove", {"name": "itens"}, proj, env) is True
 
+    @check("organize imports in a Python 2 file (bridge)")
+    def _():
+        source = (u"# -*- coding: utf-8 -*-\nimport django\nimport urllib2\nfrom loja import models\n"
+                  u"import ConfigParser\n\nprint \"preço\"\n")
+        os.makedirs(os.path.join(proj, "loja"))
+        write(os.path.join(proj, "loja", "__init__.py"), u"")
+        result = bridge("organize_imports", {"text": source, "path": os.path.join(proj, "x.py"), "workspace": proj}, proj, env)
+        assert result["reason"] is None, result
+        assert result["text"] == (u"# -*- coding: utf-8 -*-\nimport ConfigParser\nimport urllib2\n\nimport django\n\n"
+                                  u"from loja import models\n\nprint \"preço\"\n"), result["text"]
+
     @check("new file from template (bridge)")
     def _():
         created = bridge("scaffold", {"template": "class", "name": "Pedido", "path": proj}, proj, env)

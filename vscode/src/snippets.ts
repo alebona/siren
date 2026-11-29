@@ -23,12 +23,19 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
   private filter = "";
   private readonly disposables: vscode.Disposable[] = [];
   private readonly view: vscode.TreeView<Snippet>;
+  /** The last code editor that had focus: where Insert goes when the sidebar has it. */
+  private lastEditor: vscode.TextEditor | undefined = vscode.window.activeTextEditor;
 
   constructor(private readonly runtime: Runtime) {
     this.view = vscode.window.createTreeView("siren.snippets", { treeDataProvider: this });
     this.disposables.push(
       this.view,
       this.changed,
+      vscode.window.onDidChangeActiveTextEditor((editor) => {
+        if (editor && editor.document.uri.scheme !== "output") {
+          this.lastEditor = editor;
+        }
+      }),
       // Edited in the editor (snippets are plain files): refresh the tree.
       vscode.workspace.onDidSaveTextDocument((doc) => {
         if (isInside(doc.uri.fsPath, SNIPPETS_DIR)) {
@@ -95,15 +102,32 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     }
   }
 
+  /**
+   * The code editor to insert into. A click in the sidebar can leave no
+   * active text editor (the last focused tab was the snippet form or another
+   * non-code tab), so fall back to the last code editor used, then any
+   * visible one.
+   */
+  private targetEditor(): vscode.TextEditor | undefined {
+    const visible = vscode.window.visibleTextEditors.filter((e) => e.document.uri.scheme !== "output");
+    const last = this.lastEditor && !this.lastEditor.document.isClosed ? this.lastEditor : undefined;
+    return vscode.window.activeTextEditor ?? (last && visible.find((e) => e.document === last.document)) ?? last ?? visible[0];
+  }
+
   private async insert(s: Snippet): Promise<void> {
-    const editor = vscode.window.activeTextEditor;
-    if (!editor) {
+    const target = this.targetEditor();
+    if (!target) {
       await vscode.env.clipboard.writeText(s.content);
-      vscode.window.showInformationMessage(`Siren: no editor open, so "${s.name}" was copied to the clipboard.`);
+      vscode.window.showInformationMessage(`Siren: open a file to insert "${s.name}" into; it was copied to the clipboard meanwhile.`);
       return;
     }
-    await editor.insertSnippet(new vscode.SnippetString(toSnippetSyntax(s.content)));
-    vscode.window.showTextDocument(editor.document, editor.viewColumn);
+    // Bring it back to the front with its cursor where it was, then insert there.
+    const editor = await vscode.window.showTextDocument(target.document, {
+      viewColumn: target.viewColumn,
+      selection: target.selection,
+      preserveFocus: false,
+    });
+    await editor.insertSnippet(new vscode.SnippetString(toSnippetSyntax(s.content)), editor.selections);
   }
 
   private async copy(s: Snippet): Promise<void> {
@@ -112,10 +136,16 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
   }
 
   /** New snippet in the form, pre-filled with the editor's selection if any. */
+  /** New snippet in the form, pre-filled with the selection, or else the cursor's line. */
   private add(): void {
-    const editor = vscode.window.activeTextEditor;
-    const selected = editor && !editor.selection.isEmpty ? editor.document.getText(editor.selection) : "";
-    SnippetForm.show(this.formHandlers(), undefined, selected);
+    const editor = this.targetEditor();
+    let code = "";
+    if (editor && !editor.selection.isEmpty) {
+      code = editor.document.getText(editor.selection);
+    } else if (editor) {
+      code = editor.document.lineAt(editor.selection.active.line).text.trim();
+    }
+    SnippetForm.show(this.formHandlers(), undefined, code);
   }
 
   private formHandlers(): SnippetFormHandlers {
