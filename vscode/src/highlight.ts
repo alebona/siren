@@ -51,19 +51,21 @@ export class CallHighlighter implements vscode.Disposable {
     const here =
       on && active?.document.languageId === "python" ? findSirenLines(active.document.getText()).length : 0;
     const total = on ? Math.max(this.workspace.total(), here) : 0;
-    const plural = (n: number) => `${n} siren() call${n === 1 ? "" : "s"}`;
+    const plural = (n: number) => (n === 1 ? vscode.l10n.t("{0} siren() call", n) : vscode.l10n.t("{0} siren() calls", n));
     // Click opens a menu: remove from this file, from the whole workspace, or list them.
     this.status.command = "siren.statusMenu";
     if (here > 0) {
       this.status.text = total > here ? `🧜 ${here} · ${total}` : `🧜 ${here}`;
       this.status.tooltip =
-        `${plural(here)} in this file` +
-        (total > here ? `, ${total} in the workspace` : "") +
-        ". Click to remove them from this file or the whole workspace.";
+        (total > here
+          ? vscode.l10n.t("{0} in this file, {1} in the workspace.", plural(here), total)
+          : vscode.l10n.t("{0} in this file.", plural(here))) +
+        " " +
+        vscode.l10n.t("Click to remove them from this file or the whole workspace.");
       this.status.show();
     } else if (total > 0) {
       this.status.text = `🧜 ${total}`;
-      this.status.tooltip = `${plural(total)} in the workspace, none in this file. Click to remove or list them.`;
+      this.status.tooltip = vscode.l10n.t("{0} in the workspace, none in this file. Click to remove or list them.", plural(total));
       this.status.show();
     } else {
       this.status.hide();

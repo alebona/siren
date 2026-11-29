@@ -76,10 +76,10 @@ export class RequestsView
   getTreeItem(r: SavedRequest): vscode.TreeItem {
     const item = new vscode.TreeItem(r.name);
     item.description = `${r.method} ${r.url}`;
-    item.tooltip = `${r.method} ${r.url}\nClick to send.`;
+    item.tooltip = `${r.method} ${r.url}\n` + vscode.l10n.t("Click to send.");
     item.iconPath = new vscode.ThemeIcon("globe");
     item.contextValue = "sirenRequest";
-    item.command = { command: "siren.http.send", title: "Send", arguments: [r] };
+    item.command = { command: "siren.http.send", title: vscode.l10n.t("Send"), arguments: [r] };
     return item;
   }
 
@@ -90,7 +90,7 @@ export class RequestsView
   provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
     return [
       new vscode.CodeLens(new vscode.Range(0, 0, 0, 0), {
-        title: "$(play) Send request",
+        title: "$(play) " + vscode.l10n.t("Send request"),
         command: "siren.http.sendFile",
         arguments: [document.uri],
       }),
@@ -98,14 +98,14 @@ export class RequestsView
   }
 
   private async newRequest(): Promise<void> {
-    const method = await vscode.window.showQuickPick(METHODS, { title: "New request: method" });
+    const method = await vscode.window.showQuickPick(METHODS, { title: vscode.l10n.t("New request: method") });
     if (!method) {
       return;
     }
     const url = await vscode.window.showInputBox({
       title: `${method}: URL`,
       placeHolder: "https://api.example.com/items",
-      validateInput: (v) => (/^https?:\/\/\S+$/.test(v.trim()) ? undefined : "Enter an http:// or https:// URL."),
+      validateInput: (v) => (/^https?:\/\/\S+$/.test(v.trim()) ? undefined : vscode.l10n.t("Enter an http:// or https:// URL.")),
     });
     if (!url) {
       return;
@@ -113,8 +113,8 @@ export class RequestsView
     const spec: RequestSpec = { method, url: url.trim() };
     if (["POST", "PUT", "PATCH"].includes(method)) {
       const body = await vscode.window.showInputBox({
-        title: `${method} ${spec.url}: JSON body`,
-        prompt: "Optional. Leave empty for no body.",
+        title: vscode.l10n.t("{0} {1}: JSON body", method, spec.url),
+        prompt: vscode.l10n.t("Optional. Leave empty for no body."),
         placeHolder: '{"name": "x"}',
         validateInput: (v) => {
           if (!v.trim()) {
@@ -139,9 +139,10 @@ export class RequestsView
     if (!sent) {
       return;
     }
-    const choice = await vscode.window.showInformationMessage(`Siren: ${method} ${spec.url}`, "Save request");
-    if (choice === "Save request") {
-      const name = await vscode.window.showInputBox({ title: "Save request as", validateInput: validateName });
+    const save = vscode.l10n.t("Save request");
+    const choice = await vscode.window.showInformationMessage(`Siren: ${method} ${spec.url}`, save);
+    if (choice === save) {
+      const name = await vscode.window.showInputBox({ title: vscode.l10n.t("Save request as"), validateInput: validateName });
       if (name) {
         await callBridge(this.runtime, "http_save", { name, ...spec });
         this.changed.fire();
@@ -164,11 +165,11 @@ export class RequestsView
     try {
       spec = JSON.parse(doc.getText());
     } catch {
-      vscode.window.showErrorMessage("Siren: this request file isn't valid JSON.");
+      vscode.window.showErrorMessage(vscode.l10n.t("Siren: this request file isn't valid JSON."));
       return;
     }
     if (!spec.method || !spec.url) {
-      vscode.window.showErrorMessage('Siren: a request needs "method" and "url".');
+      vscode.window.showErrorMessage(vscode.l10n.t('Siren: a request needs "method" and "url".'));
       return;
     }
     await this.send(spec, path.basename(uri.fsPath, ".json"));
@@ -182,7 +183,7 @@ export class RequestsView
         () => callBridge<Response>(this.runtime, "http_send", { ...spec }),
       );
     } catch (error) {
-      vscode.window.showErrorMessage(`Siren: request failed: ${(error as Error).message}`);
+      vscode.window.showErrorMessage(vscode.l10n.t("Siren: request failed: {0}", (error as Error).message));
       return false;
     }
     const { text, json } = formatResponse(spec, response);
@@ -196,8 +197,9 @@ export class RequestsView
   }
 
   private async remove(r: SavedRequest): Promise<void> {
-    const choice = await vscode.window.showWarningMessage(`Delete request "${r.name}"?`, { modal: true }, "Delete");
-    if (choice === "Delete") {
+    const del = vscode.l10n.t("Delete");
+    const choice = await vscode.window.showWarningMessage(vscode.l10n.t("Delete request \"{0}\"?", r.name), { modal: true }, del);
+    if (choice === del) {
       await callBridge(this.runtime, "http_remove", { name: r.name });
       this.changed.fire();
     }

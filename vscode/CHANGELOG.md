@@ -6,6 +6,7 @@
 - **`python -m siren.values`** lists the values `siren()` captured, newest last, as text or `--json`, filtered with `--file`, or `--clear` before a run. It's how an AI assistant (or a script) sees what the code did.
 - **Data**: `siren(df)` on a pandas or polars DataFrame shows "DataFrame 1,250 rows × 4 columns: date, product, ..." at the end of the line and the first rows on hover and in the output; Series and numpy arrays get a one-line summary too. Siren never imports these libraries itself.
 - **Jupyter notebooks**: after Enable everywhere, the kernel has `siren()` without an import. Removing calls works on `.ipynb` files: every code cell is cleaned (cells with magics like `%time` included) while markdown, outputs and metadata are left alone.
+- **Português e español**: the whole interface (Actions panel, commands, messages, settings, the snippet form) follows VS Code's display language in Brazilian Portuguese and Spanish. English stays the default.
 - `@siren.trace` messages and `siren.info()` now point at your code: trace lines show at the decorated function, and `siren.info("...")` at the line that called it, without a `name =`. They used to show `siren/core.py` and `*args`.
 
 ## 1.4.0

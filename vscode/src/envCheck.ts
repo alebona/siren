@@ -40,7 +40,7 @@ export class EnvChecker implements vscode.Disposable, vscode.CodeActionProvider 
     if (compared === 0) {
       await this.offerMissingFile();
     } else if (issues === 0) {
-      vscode.window.showInformationMessage("Siren: .env and .env.example have the same keys.");
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: .env and .env.example have the same keys."));
     } else {
       vscode.commands.executeCommand("workbench.actions.view.problems");
     }
@@ -54,9 +54,9 @@ export class EnvChecker implements vscode.Disposable, vscode.CodeActionProvider 
       const envText = read(envPath);
       const exampleText = read(examplePath);
       if (envText !== undefined && exampleText === undefined) {
-        const create = "Create .env.example";
+        const create = vscode.l10n.t("Create .env.example");
         const choice = await vscode.window.showInformationMessage(
-          `Siren: ${folder.name} has a .env but no .env.example. Create one with the same keys and no values, so teammates know what to set?`,
+          vscode.l10n.t("Siren: {0} has a .env but no .env.example. Create one with the same keys and no values, so teammates know what to set?", folder.name),
           create,
         );
         if (choice === create) {
@@ -66,9 +66,9 @@ export class EnvChecker implements vscode.Disposable, vscode.CodeActionProvider 
         return;
       }
       if (exampleText !== undefined && envText === undefined) {
-        const create = "Create .env";
+        const create = vscode.l10n.t("Create .env");
         const choice = await vscode.window.showInformationMessage(
-          `Siren: ${folder.name} has a .env.example but no .env. Create .env from it, to fill in your values?`,
+          vscode.l10n.t("Siren: {0} has a .env.example but no .env. Create .env from it, to fill in your values?", folder.name),
           create,
         );
         if (choice === create) {
@@ -79,7 +79,7 @@ export class EnvChecker implements vscode.Disposable, vscode.CodeActionProvider 
       }
     }
     vscode.window.showInformationMessage(
-      "Siren: this project has no .env or .env.example at its root, so there's nothing to check.",
+      vscode.l10n.t("Siren: this project has no .env or .env.example at its root, so there's nothing to check."),
     );
   }
 

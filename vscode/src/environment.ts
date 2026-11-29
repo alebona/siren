@@ -116,15 +116,15 @@ export class EnvironmentInstaller implements vscode.Disposable {
       fs.writeFileSync(file, pthLine(this.runtime.stableRuntimeDir, this.runtime.eventsFile));
       await this.context.globalState.update(STATE_KEY, [...new Set([...this.installed(), file])]);
       if (!quiet) {
-        const scope = where.venv ? "this virtual environment" : "this Python (for your user)";
+        const scope = where.venv ? vscode.l10n.t("this virtual environment") : vscode.l10n.t("this Python (for your user)");
         vscode.window.showInformationMessage(
-          `Siren: enabled for ${scope}, Python ${where.version} at ${where.exe}. Every program it runs now has siren() without an import (terminals outside VS Code, servers, scripts run by other tools), and its values show in this editor. Programs already running need a restart.`,
+          vscode.l10n.t("Siren: enabled for {0}, Python {1} at {2}. Every program it runs now has siren() without an import (terminals outside VS Code, servers, scripts run by other tools), and its values show in this editor. Programs already running need a restart.", scope, where.version, where.exe),
         );
       }
       return { version: where.version, exe: where.exe };
     } catch (error) {
       vscode.window.showErrorMessage(
-        `Siren: couldn't enable it for ${python}: ${(error as Error).message}. Pick the project's interpreter with "Python: Select Interpreter" or set siren.pythonPath.`,
+        vscode.l10n.t("Siren: couldn't enable it for {0}: {1}. Pick the project's interpreter with \"Python: Select Interpreter\" or set siren.pythonPath.", python, (error as Error).message),
       );
       return undefined;
     }
@@ -143,11 +143,11 @@ export class EnvironmentInstaller implements vscode.Disposable {
       );
       vscode.window.showInformationMessage(
         existed
-          ? `Siren: disabled for Python ${where.version} at ${where.exe}. It's still available in VS Code terminals and the debugger.`
-          : `Siren: it wasn't enabled for Python ${where.version} at ${where.exe}.`,
+          ? vscode.l10n.t("Siren: disabled for Python {0} at {1}. It's still available in VS Code terminals and the debugger.", where.version, where.exe)
+          : vscode.l10n.t("Siren: it wasn't enabled for Python {0} at {1}.", where.version, where.exe),
       );
     } catch (error) {
-      vscode.window.showErrorMessage(`Siren: couldn't disable it for ${python}: ${(error as Error).message}`);
+      vscode.window.showErrorMessage(vscode.l10n.t("Siren: couldn't disable it for {0}: {1}", python, (error as Error).message));
     }
   }
 

@@ -61,23 +61,23 @@ export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Dispos
   private async organizeActive(): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (!editor || editor.document.languageId !== "python") {
-      vscode.window.showInformationMessage("Siren: open a Python file to organize its imports.");
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a Python file to organize its imports."));
       return;
     }
     try {
       const doc = editor.document;
       const result = await this.organize(doc);
       if (result.reason) {
-        vscode.window.showWarningMessage(`Siren: imports left as they are: ${result.reason}.`);
+        vscode.window.showWarningMessage(vscode.l10n.t("Siren: imports left as they are: {0}.", result.reason));
       } else if (!result.changed) {
-        vscode.window.setStatusBarMessage("Siren: imports already organized", 3000);
+        vscode.window.setStatusBarMessage(vscode.l10n.t("Siren: imports already organized"), 3000);
       } else {
         const all = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
         await editor.edit((b) => b.replace(all, result.text));
-        vscode.window.setStatusBarMessage("Siren: imports organized", 3000);
+        vscode.window.setStatusBarMessage(vscode.l10n.t("Siren: imports organized"), 3000);
       }
     } catch (error) {
-      vscode.window.showErrorMessage(`Siren: couldn't organize imports: ${(error as Error).message}`);
+      vscode.window.showErrorMessage(vscode.l10n.t("Siren: couldn't organize imports: {0}", (error as Error).message));
     }
   }
 

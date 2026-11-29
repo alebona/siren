@@ -248,16 +248,16 @@ export class CallsView implements vscode.TreeDataProvider<Node>, vscode.Disposab
     const tooltip = new vscode.MarkdownString();
     tooltip.appendCodeblock(call.text, "python");
     if (captured) {
-      tooltip.appendMarkdown(`Last value of **${captured.name}**:`);
+      tooltip.appendMarkdown(vscode.l10n.t("Last value of **{0}**:", captured.name));
       tooltip.appendCodeblock(captured.value, "python");
     } else {
-      tooltip.appendMarkdown("Not run yet.");
+      tooltip.appendMarkdown(vscode.l10n.t("Not run yet."));
     }
     item.tooltip = tooltip;
     item.iconPath = new vscode.ThemeIcon(captured ? "debug-breakpoint-log" : "debug-breakpoint-log-unverified");
     item.command = {
       command: "vscode.open",
-      title: "Go to call",
+      title: vscode.l10n.t("Go to call"),
       arguments: [uri, { selection: new vscode.Range(call.line - 1, 0, call.line - 1, 0) }],
     };
     return item;

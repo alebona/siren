@@ -62,7 +62,7 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     try {
       const all = await callBridge<Snippet[]>(this.runtime, "snippets_list");
       const term = this.filter.toLowerCase();
-      this.view.message = this.filter ? `Filtered by "${this.filter}"` : undefined;
+      this.view.message = this.filter ? vscode.l10n.t("Filtered by \"{0}\"", this.filter) : undefined;
       return term
         ? all.filter(
             (s) =>
@@ -72,7 +72,7 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
           )
         : all;
     } catch (error) {
-      this.view.message = `Couldn't load snippets: ${(error as Error).message}`;
+      this.view.message = vscode.l10n.t("Couldn't load snippets: {0}", (error as Error).message);
       return [];
     }
   }
@@ -84,16 +84,16 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     item.contextValue = "sirenSnippet";
     const tooltip = new vscode.MarkdownString();
     tooltip.appendCodeblock(s.content.split(/\r?\n/).slice(0, 20).join("\n"));
-    tooltip.appendMarkdown("\nClick to insert at the cursor.");
+    tooltip.appendMarkdown("\n" + vscode.l10n.t("Click to insert at the cursor."));
     item.tooltip = tooltip;
-    item.command = { command: "siren.snippets.insert", title: "Insert", arguments: [s] };
+    item.command = { command: "siren.snippets.insert", title: vscode.l10n.t("Insert"), arguments: [s] };
     return item;
   }
 
   private async search(): Promise<void> {
     const term = await vscode.window.showInputBox({
-      title: "Filter snippets",
-      prompt: "Matches name, tag or content. Leave empty to show all.",
+      title: vscode.l10n.t("Filter snippets"),
+      prompt: vscode.l10n.t("Matches name, tag or content. Leave empty to show all."),
       value: this.filter,
     });
     if (term !== undefined) {
@@ -118,7 +118,7 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     const target = this.targetEditor();
     if (!target) {
       await vscode.env.clipboard.writeText(s.content);
-      vscode.window.showInformationMessage(`Siren: open a file to insert "${s.name}" into; it was copied to the clipboard meanwhile.`);
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a file to insert \"{0}\" into; it was copied to the clipboard meanwhile.", s.name));
       return;
     }
     // Bring it back to the front with its cursor where it was, then insert there.
@@ -132,7 +132,7 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
 
   private async copy(s: Snippet): Promise<void> {
     await vscode.env.clipboard.writeText(s.content);
-    vscode.window.setStatusBarMessage(`Siren: copied "${s.name}"`, 3000);
+    vscode.window.setStatusBarMessage(vscode.l10n.t("Siren: copied \"{0}\"", s.name), 3000);
   }
 
   /** New snippet in the form, pre-filled with the editor's selection if any. */
@@ -152,8 +152,9 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     return {
       save: (data, original) => this.saveFromForm(data, original),
       remove: async (name) => {
-        const choice = await vscode.window.showWarningMessage(`Delete snippet "${name}"?`, { modal: true }, "Delete");
-        if (choice !== "Delete") {
+        const del = vscode.l10n.t("Delete");
+        const choice = await vscode.window.showWarningMessage(vscode.l10n.t("Delete snippet \"{0}\"?", name), { modal: true }, del);
+        if (choice !== del) {
           return false;
         }
         return (await this.run("snippets_remove", { name })) !== undefined;
@@ -172,13 +173,14 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
           if (!exists.test((error as Error).message)) {
             throw error;
           }
+          const replace = vscode.l10n.t("Replace");
           const choice = await vscode.window.showWarningMessage(
-            `A snippet named "${data.name}" already exists. Replace it?`,
+            vscode.l10n.t("A snippet named \"{0}\" already exists. Replace it?", data.name),
             { modal: true },
-            "Replace",
+            replace,
           );
-          if (choice !== "Replace") {
-            return `A snippet named "${data.name}" already exists. Pick another name.`;
+          if (choice !== replace) {
+            return vscode.l10n.t("A snippet named \"{0}\" already exists. Pick another name.", data.name);
           }
           await callBridge(this.runtime, "snippets_save", { ...data, force: true });
         }
@@ -188,7 +190,7 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
             await callBridge(this.runtime, "snippets_rename", { old: original, new: data.name });
           } catch (error) {
             if (exists.test((error as Error).message)) {
-              return `A snippet named "${data.name}" already exists. Pick another name.`;
+              return vscode.l10n.t("A snippet named \"{0}\" already exists. Pick another name.", data.name);
             }
             throw error;
           }
@@ -204,8 +206,9 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
   }
 
   private async remove(s: Snippet): Promise<void> {
-    const choice = await vscode.window.showWarningMessage(`Delete snippet "${s.name}"?`, { modal: true }, "Delete");
-    if (choice === "Delete") {
+    const del = vscode.l10n.t("Delete");
+    const choice = await vscode.window.showWarningMessage(vscode.l10n.t("Delete snippet \"{0}\"?", s.name), { modal: true }, del);
+    if (choice === del) {
       await this.run("snippets_remove", { name: s.name });
     }
   }
@@ -218,7 +221,7 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     if (target) {
       const count = await this.run<number>("snippets_export", { path: target.fsPath });
       if (count !== undefined) {
-        vscode.window.showInformationMessage(`Siren: exported ${count} snippet(s).`);
+        vscode.window.showInformationMessage(vscode.l10n.t("Siren: exported {0} snippet(s).", count));
       }
     }
   }
@@ -230,8 +233,10 @@ export class SnippetsView implements vscode.TreeDataProvider<Snippet>, vscode.Di
     }
     const result = await this.run<{ imported: number; skipped: string[] }>("snippets_import", { path: source.fsPath });
     if (result) {
-      const skipped = result.skipped.length ? ` Skipped ${result.skipped.length} that already exist: ${result.skipped.join(", ")}.` : "";
-      vscode.window.showInformationMessage(`Siren: imported ${result.imported} snippet(s).${skipped}`);
+      const skipped = result.skipped.length
+        ? " " + vscode.l10n.t("Skipped {0} that already exist: {1}.", result.skipped.length, result.skipped.join(", "))
+        : "";
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: imported {0} snippet(s).", result.imported) + skipped);
     }
   }
 

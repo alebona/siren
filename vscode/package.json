@@ -1,7 +1,7 @@
 {
   "name": "siren",
   "displayName": "Siren",
-  "description": "Print-debugging for Python without the cleanup: siren(x) values inline in the editor, one-click removal, code checks, snippets and an HTTP client.",
+  "description": "%description%",
   "version": "1.5.0",
   "publisher": "alebona",
   "icon": "media/icon.png",
@@ -45,171 +45,171 @@
     "commands": [
       {
         "command": "siren.insert",
-        "title": "Insert siren() for Selection",
+        "title": "%command.insert%",
         "category": "Siren"
       },
       {
         "command": "siren.cleanFile",
-        "title": "Remove siren() Calls from This File",
+        "title": "%command.cleanFile%",
         "category": "Siren",
         "icon": "$(trash)"
       },
       {
         "command": "siren.cleanWorkspace",
-        "title": "Remove siren() Calls from Workspace",
+        "title": "%command.cleanWorkspace%",
         "category": "Siren",
         "icon": "$(trash)"
       },
       {
         "command": "siren.clearInlineValues",
-        "title": "Clear Inline Values",
+        "title": "%command.clearInlineValues%",
         "category": "Siren",
         "icon": "$(clear-all)"
       },
       {
         "command": "siren.showOutput",
-        "title": "Show Captured Values",
+        "title": "%command.showOutput%",
         "category": "Siren"
       },
       {
         "command": "siren.runFile",
-        "title": "Run Python File with Siren",
+        "title": "%command.runFile%",
         "category": "Siren",
         "icon": "$(play)"
       },
       {
         "command": "siren.runDjango",
-        "title": "Run Django Server with Siren",
+        "title": "%command.runDjango%",
         "category": "Siren",
         "icon": "$(server-process)"
       },
       {
         "command": "siren.statusMenu",
-        "title": "Remove or List siren() Calls...",
+        "title": "%command.statusMenu%",
         "category": "Siren"
       },
       {
         "command": "siren.enableEnvironment",
-        "title": "Enable for This Python Environment (siren() everywhere, no import)",
+        "title": "%command.enableEnvironment%",
         "category": "Siren"
       },
       {
         "command": "siren.setUpAi",
-        "title": "Set Up for AI Assistants (Claude Code, Cursor, Copilot)",
+        "title": "%command.setUpAi%",
         "category": "Siren"
       },
       {
         "command": "siren.disableEnvironment",
-        "title": "Disable for This Python Environment",
+        "title": "%command.disableEnvironment%",
         "category": "Siren"
       },
       {
         "command": "siren.checkQuality",
-        "title": "Check Code Quality in Workspace",
+        "title": "%command.checkQuality%",
         "category": "Siren"
       },
       {
         "command": "siren.checkQualityFile",
-        "title": "Check Code Quality in This File",
+        "title": "%command.checkQualityFile%",
         "category": "Siren"
       },
       {
         "command": "siren.organizeImports",
-        "title": "Organize Imports (PEP 8)",
+        "title": "%command.organizeImports%",
         "category": "Siren"
       },
       {
         "command": "siren.checkEnv",
-        "title": "Check .env Against .env.example",
+        "title": "%command.checkEnv%",
         "category": "Siren"
       },
       {
         "command": "siren.newFromTemplate",
-        "title": "New from Template...",
+        "title": "%command.newFromTemplate%",
         "category": "Siren"
       },
       {
         "command": "siren.snippets.add",
-        "title": "New Snippet (from Selection)",
+        "title": "%command.snippets.add%",
         "category": "Siren",
         "icon": "$(add)"
       },
       {
         "command": "siren.snippets.search",
-        "title": "Filter Snippets",
+        "title": "%command.snippets.search%",
         "category": "Siren",
         "icon": "$(search)"
       },
       {
         "command": "siren.snippets.refresh",
-        "title": "Refresh Snippets",
+        "title": "%command.snippets.refresh%",
         "category": "Siren",
         "icon": "$(refresh)"
       },
       {
         "command": "siren.snippets.export",
-        "title": "Export Snippets...",
+        "title": "%command.snippets.export%",
         "category": "Siren"
       },
       {
         "command": "siren.snippets.import",
-        "title": "Import Snippets...",
+        "title": "%command.snippets.import%",
         "category": "Siren"
       },
       {
         "command": "siren.snippets.insert",
-        "title": "Insert at Cursor",
+        "title": "%command.snippets.insert%",
         "icon": "$(insert)"
       },
       {
         "command": "siren.snippets.copy",
-        "title": "Copy",
+        "title": "%command.snippets.copy%",
         "icon": "$(copy)"
       },
       {
         "command": "siren.snippets.edit",
-        "title": "Edit",
+        "title": "%command.snippets.edit%",
         "icon": "$(edit)"
       },
       {
         "command": "siren.snippets.delete",
-        "title": "Delete"
+        "title": "%command.snippets.delete%"
       },
       {
         "command": "siren.http.new",
-        "title": "New HTTP Request",
+        "title": "%command.http.new%",
         "category": "Siren",
         "icon": "$(add)"
       },
       {
         "command": "siren.http.refresh",
-        "title": "Refresh Requests",
+        "title": "%command.http.refresh%",
         "category": "Siren",
         "icon": "$(refresh)"
       },
       {
         "command": "siren.calls.refresh",
-        "title": "Rescan siren() Calls",
+        "title": "%command.calls.refresh%",
         "category": "Siren",
         "icon": "$(refresh)"
       },
       {
         "command": "siren.http.send",
-        "title": "Send",
+        "title": "%command.http.send%",
         "icon": "$(play)"
       },
       {
         "command": "siren.http.edit",
-        "title": "Edit",
+        "title": "%command.http.edit%",
         "icon": "$(edit)"
       },
       {
         "command": "siren.http.delete",
-        "title": "Delete"
+        "title": "%command.http.delete%"
       },
       {
         "command": "siren.http.sendFile",
-        "title": "Send Request"
+        "title": "%command.http.sendFile%"
       }
     ],
     "keybindings": [
@@ -399,22 +399,22 @@
       "siren": [
         {
           "id": "siren.actions",
-          "name": "Actions",
+          "name": "%view.actions%",
           "initialSize": 4
         },
         {
           "id": "siren.calls",
-          "name": "Calls",
+          "name": "%view.calls%",
           "initialSize": 2
         },
         {
           "id": "siren.snippets",
-          "name": "Snippets",
+          "name": "%view.snippets%",
           "initialSize": 2
         },
         {
           "id": "siren.requests",
-          "name": "HTTP Requests",
+          "name": "%view.requests%",
           "initialSize": 1.5
         }
       ]
@@ -422,21 +422,21 @@
     "viewsWelcome": [
       {
         "view": "siren.calls",
-        "contents": "No siren() calls in this workspace. Put the cursor on a variable and press Ctrl+Alt+S to add one."
+        "contents": "%welcome.calls%"
       },
       {
         "view": "siren.snippets",
-        "contents": "Save code you reuse and insert it with one click. Write {{name}} where a value changes; it becomes a field you fill in.\n[New Snippet](command:siren.snippets.add)\nTip: select code and right-click > New Snippet (from Selection)."
+        "contents": "%welcome.snippets%"
       },
       {
         "view": "siren.requests",
-        "contents": "Send HTTP requests without leaving the editor, and save the ones you repeat.\n[New Request](command:siren.http.new)"
+        "contents": "%welcome.requests%"
       }
     ],
     "colors": [
       {
         "id": "siren.callBackground",
-        "description": "Background of lines containing siren() debug calls.",
+        "description": "%color.callBackground%",
         "defaults": {
           "dark": "#ff69b41a",
           "light": "#ff69b41f",
@@ -446,7 +446,7 @@
       },
       {
         "id": "siren.inlineValueForeground",
-        "description": "Color of siren() values shown at the end of the line.",
+        "description": "%color.inlineValueForeground%",
         "defaults": {
           "dark": "#ff8cc8",
           "light": "#c2185b",
@@ -461,60 +461,60 @@
         "siren.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "Python interpreter Siren uses for its checks and tools. Empty uses the interpreter selected in the Python extension, then `python`."
+          "description": "%config.pythonPath%"
         },
         "siren.injectRuntime": {
           "type": "boolean",
           "default": true,
-          "description": "Make `siren` available to Python programs started from VS Code terminals and the Python debugger, without installing anything."
+          "description": "%config.injectRuntime%"
         },
         "siren.inlineValues": {
           "type": "boolean",
           "default": true,
-          "description": "Show the last value printed by each siren() call at the end of its line."
+          "description": "%config.inlineValues%"
         },
         "siren.highlightCalls": {
           "type": "boolean",
           "default": true,
-          "description": "Highlight lines with siren() calls and show how many the current file has in the status bar."
+          "description": "%config.highlightCalls%"
         },
         "siren.addImport": {
           "type": "boolean",
           "default": true,
-          "description": "Add `from siren import siren` when inserting a call. It isn't needed to run (siren is a builtin under VS Code) but keeps linters quiet; Remove siren() Calls strips it."
+          "description": "%config.addImport%"
         },
         "siren.quality.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Check Python files when they're opened or saved: unused imports and functions, bare except, leftover breakpoints, TODOs and complexity. Results go to the Problems panel."
+          "description": "%config.quality.enabled%"
         },
         "siren.quality.complexityThreshold": {
           "type": "number",
           "default": 10,
           "minimum": 1,
-          "description": "Flag functions whose cyclomatic complexity is above this number."
+          "description": "%config.quality.complexityThreshold%"
         },
         "siren.imports.organizeOnSave": {
           "type": "boolean",
           "default": false,
-          "description": "Organize a Python file's imports (PEP 8 groups, sorted) every time you save it. Or use \"editor.codeActionsOnSave\": {\"source.organizeImports.siren\": \"explicit\"}."
+          "description": "%config.imports.organizeOnSave%"
         },
         "siren.imports.lineLength": {
           "type": "number",
           "default": 79,
           "minimum": 40,
-          "description": "Longest line for an import before it's wrapped in parentheses. PEP 8 says 79; Black uses 88."
+          "description": "%config.imports.lineLength%"
         },
         "siren.django.runserverArgs": {
           "type": "array",
           "items": { "type": "string" },
           "default": ["runserver"],
-          "description": "Arguments after manage.py for Run Django Server, e.g. [\"runserver\", \"0.0.0.0:8000\", \"--settings=myproject.settings.dev\"]."
+          "description": "%config.django.runserverArgs%"
         },
         "siren.envCheck.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Compare .env with .env.example at the root of each workspace folder and mark keys missing from either one."
+          "description": "%config.envCheck.enabled%"
         }
       }
     }
@@ -534,5 +534,6 @@
     "@vscode/test-electron": "^2.4.1",
     "@vscode/vsce": "4.1.0",
     "typescript": "5.6.3"
-  }
+  },
+  "l10n": "./l10n"
 }
