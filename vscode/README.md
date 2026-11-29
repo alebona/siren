@@ -29,6 +29,15 @@ for i in range(3):
 
 The rest of the API works too: `@siren.trace` logs a function's calls and return values, `siren.diff(a, b)` shows what changed between two objects, `siren.memory()` prints memory use, `with siren.catch():` prints a readable traceback, and `siren.breakpoint()` pauses and lists local variables.
 
+## Coding with AI assistants
+
+Code from Claude Code, Cursor or Copilot still has to be checked, and reading it isn't the same as seeing what it does. **Set up for AI assistants** (Actions panel) does two things:
+
+- It adds a short section to the instruction files your assistants read (`CLAUDE.md`, `AGENTS.md`, `.cursorrules`, `.github/copilot-instructions.md`, your pick) telling them to check code with `siren(x)` instead of guessing, read the results with `python -m siren.values`, and remove every call with `python -m siren.clean` before they finish.
+- It enables Siren for the project's Python, so the scripts and tests the assistant runs get `siren()` too, and their values show up in your editor next to the code.
+
+`python -m siren.values` works for you too: the last 20 values (`-n 50` for more), `--file views.py` for one file, `--json` for scripts, `--clear` to start fresh.
+
 ## Organize imports
 
 **Siren: Organize Imports** (Actions panel, or right-click in a Python file) sorts and groups the imports at the top of the file the way PEP 8 asks, in the same layout isort and Black use:

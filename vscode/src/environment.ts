@@ -106,7 +106,8 @@ export class EnvironmentInstaller implements vscode.Disposable {
     this.context.globalState.update(STATE_KEY, still);
   }
 
-  async enable(): Promise<void> {
+  /** Returns the Python it was enabled for, or undefined if it failed (the error is shown). */
+  async enable(quiet = false): Promise<{ version: string; exe: string } | undefined> {
     const python = await resolvePython(vscode.window.activeTextEditor?.document.uri);
     try {
       const where = await locate(python);
@@ -114,14 +115,18 @@ export class EnvironmentInstaller implements vscode.Disposable {
       const file = path.join(where.dir, PTH_NAME);
       fs.writeFileSync(file, pthLine(this.runtime.stableRuntimeDir, this.runtime.eventsFile));
       await this.context.globalState.update(STATE_KEY, [...new Set([...this.installed(), file])]);
-      const scope = where.venv ? "this virtual environment" : "this Python (for your user)";
-      vscode.window.showInformationMessage(
-        `Siren: enabled for ${scope}, Python ${where.version} at ${where.exe}. Every program it runs now has siren() without an import (terminals outside VS Code, servers, scripts run by other tools), and its values show in this editor. Programs already running need a restart.`,
-      );
+      if (!quiet) {
+        const scope = where.venv ? "this virtual environment" : "this Python (for your user)";
+        vscode.window.showInformationMessage(
+          `Siren: enabled for ${scope}, Python ${where.version} at ${where.exe}. Every program it runs now has siren() without an import (terminals outside VS Code, servers, scripts run by other tools), and its values show in this editor. Programs already running need a restart.`,
+        );
+      }
+      return { version: where.version, exe: where.exe };
     } catch (error) {
       vscode.window.showErrorMessage(
         `Siren: couldn't enable it for ${python}: ${(error as Error).message}. Pick the project's interpreter with "Python: Select Interpreter" or set siren.pythonPath.`,
       );
+      return undefined;
     }
   }
 

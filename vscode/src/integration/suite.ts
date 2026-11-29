@@ -288,6 +288,42 @@ export async function run(): Promise<void> {
     }
   });
 
+  await check("Set up for AI assistants: instructions written, and an agent's run can read its values", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const venv = path.join(ws, ".venv-ai");
+    execFileSync(process.platform === "win32" ? "python" : "python3", ["-m", "venv", venv]);
+    const venvPython = path.join(venv, process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+    const config = vscode.workspace.getConfiguration("siren");
+    await config.update("pythonPath", venvPython, vscode.ConfigurationTarget.Workspace);
+    try {
+      fs.writeFileSync(path.join(ws, "CLAUDE.md"), "# Project notes\n");
+      await vscode.commands.executeCommand("siren.setUpAi", ["CLAUDE.md", "AGENTS.md"]);
+      await vscode.commands.executeCommand("siren.setUpAi", ["CLAUDE.md"]); // twice: still one section
+      const claude = fs.readFileSync(path.join(ws, "CLAUDE.md"), "utf8");
+      assert.ok(claude.startsWith("# Project notes\n\n<!-- siren:start -->"), claude.slice(0, 80));
+      assert.equal(claude.split("siren:start").length - 1, 1);
+      assert.match(fs.readFileSync(path.join(ws, "AGENTS.md"), "utf8"), /python -m siren\.values/);
+
+      // What an agent does: run code in its own process, then read the values.
+      const cleanEnv = { ...process.env };
+      delete cleanEnv.PYTHONPATH;
+      delete cleanEnv.SIREN_VSCODE_EVENTS;
+      const script = path.join(ws, "agent_run.py");
+      fs.writeFileSync(script, "price = 19.9\nsiren(price * 2, label='with tax')\n");
+      execFileSync(venvPython, ["-m", "siren.values", "--clear"], { env: cleanEnv });
+      execFileSync(venvPython, [script], { env: cleanEnv });
+      const out = execFileSync(venvPython, ["-m", "siren.values", "--json"], { env: cleanEnv }).toString();
+      const events = JSON.parse(out) as { name: string; value: string; label: string }[];
+      assert.deepEqual(
+        events.map((e) => [e.name, e.value, e.label]),
+        [["price*2", "39.8", "with tax"]], // siren names an expression without its spaces
+      );
+    } finally {
+      await vscode.commands.executeCommand("siren.disableEnvironment");
+      await config.update("pythonPath", undefined, vscode.ConfigurationTarget.Workspace);
+    }
+  });
+
   await check("Enable for this environment: siren() works in a process started outside VS Code", async () => {
     const { execFileSync } = await import("node:child_process");
     const venv = path.join(ws, ".venv-enable");

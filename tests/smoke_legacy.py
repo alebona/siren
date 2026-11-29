@@ -163,6 +163,14 @@ def main():
         # Unicode text reads as itself, not u'a\xe7\xe3o' (Python 2's repr).
         assert labelled[0]["value"] == u"texto unicode: ação", labelled[0]
 
+    @check("python -m siren.values shows what was captured (for AI assistants)")
+    def _():
+        out, _ = run([sys.executable, "-m", "siren.values", "--json"], proj, env)
+        values = [e["value"] for e in json.loads(out)]
+        assert u"texto unicode: ação" in values, values
+        text, _ = run([sys.executable, "-m", "siren.values", "-n", "1"], proj, env)
+        assert u"rodar.py:" in text, text
+
     @check("a child process (like Django runserver's autoreloader) has siren() too")
     def _():
         manage = os.path.join(proj, "manage.py")

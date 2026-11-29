@@ -777,3 +777,47 @@ class TestTraceKeepsFunctionIdentity(unittest.TestCase):
         self.assertEqual(slow.__name__, "slow")
         self.assertEqual(record.call_args[0][0], "slow")
         self.assertTrue(record.call_args[0][2])  # ok=True
+
+
+class TestMessagesPointAtUserCode(unittest.TestCase):
+    """@siren.trace and siren.info used to report siren/core.py as the
+    place, with the name "*args"; the editor and AI assistants saw that."""
+
+    def setUp(self):
+        fd, self.events = tempfile.mkstemp(suffix=".jsonl")
+        os.close(fd)
+        self.env = mock.patch.dict(os.environ, {core.EDITOR_EVENTS_ENV: self.events})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        os.remove(self.events)
+
+    def _events(self):
+        import json
+        with io.open(self.events, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def test_trace_reports_at_the_decorated_function(self):
+        @core.trace
+        def double(n):
+            return n * 2
+
+        first_line = double.__wrapped__.__code__.co_firstlineno
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            double(21)
+        events = self._events()
+        self.assertEqual([e["name"] for e in events], ["double", "double"])
+        self.assertTrue(all(e["file"] == os.path.abspath(__file__) for e in events), events)
+        self.assertTrue(all(e["line"] == first_line for e in events), events)
+        self.assertIn("Returned from double -> 42", events[1]["value"])
+        self.assertNotIn("core.py", out.getvalue())
+        self.assertNotIn("*args", out.getvalue())
+
+    def test_info_reports_at_the_caller_without_a_name(self):
+        with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
+            result = core.info("cache warmed", label="startup"); line = sys._getframe().f_lineno
+        self.assertEqual(result, "cache warmed")
+        event = self._events()[0]
+        self.assertEqual((event["line"], event["value"], event["label"]), (line, "cache warmed", "startup"))
+        self.assertNotIn(" = ", out.getvalue())
