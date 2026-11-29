@@ -79,9 +79,9 @@ async function showCapturedValues(inline: InlineValues, output: vscode.OutputCha
     return;
   }
   // An empty channel looks broken: say why, and offer the one-click way in.
-  const run = "Run Current File";
+  const run = vscode.l10n.t("Run Current File");
   const choice = await vscode.window.showInformationMessage(
-    "Siren hasn't captured any values yet. Values come from Python programs started in a VS Code terminal opened after Siren loaded, or with F5. Programs run elsewhere (an older terminal, an external one, or by Claude Code) don't report here.",
+    vscode.l10n.t("Siren hasn't captured any values yet. Values come from Python programs started in a VS Code terminal opened after Siren loaded, or with F5. Programs run elsewhere (an older terminal, an external one, or by Claude Code) don't report here."),
     run,
   );
   if (choice === run) {
@@ -106,14 +106,14 @@ export async function findManagePy(): Promise<vscode.Uri[]> {
 async function runDjango(runtime: Runtime): Promise<void> {
   const found = await findManagePy();
   if (!found.length) {
-    vscode.window.showInformationMessage("Siren: no manage.py in this workspace, so it isn't a Django project.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: no manage.py in this workspace, so it isn't a Django project."));
     return;
   }
   let manage = found[0];
   if (found.length > 1) {
     const pick = await vscode.window.showQuickPick(
       found.map((uri) => ({ label: vscode.workspace.asRelativePath(uri), uri })),
-      { placeHolder: "Which Django project?" },
+      { placeHolder: vscode.l10n.t("Which Django project?") },
     );
     if (!pick) {
       return;
@@ -139,7 +139,7 @@ async function runFile(runtime: Runtime, uri?: vscode.Uri): Promise<void> {
     (uri && (await vscode.workspace.openTextDocument(uri))) ||
     (vscode.window.activeTextEditor?.document.languageId === "python" ? vscode.window.activeTextEditor.document : undefined);
   if (!doc || doc.languageId !== "python" || doc.isUntitled) {
-    vscode.window.showInformationMessage("Siren: open a saved Python file to run it.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a saved Python file to run it."));
     return;
   }
   if (doc.isDirty) {
@@ -219,6 +219,19 @@ async function insertSiren(): Promise<void> {
   await vscode.window.showTextDocument(doc, editor.viewColumn);
 }
 
+/** "1 call" / "3 calls", translated. */
+function calls_(n: number): string {
+  return n === 1 ? vscode.l10n.t("{0} call", n) : vscode.l10n.t("{0} calls", n);
+}
+
+function files_(n: number): string {
+  return n === 1 ? vscode.l10n.t("{0} file", n) : vscode.l10n.t("{0} files", n);
+}
+
+function lines_(n: number): string {
+  return n === 1 ? vscode.l10n.t("{0} line", n) : vscode.l10n.t("{0} lines", n);
+}
+
 const PYTHON_KEYWORDS = new Set(
   "and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass print raise return try while with yield True False None".split(
     " ",
@@ -228,7 +241,7 @@ const PYTHON_KEYWORDS = new Set(
 async function cleanFile(runtime: Runtime): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.languageId !== "python") {
-    vscode.window.showInformationMessage("Siren: open a Python file first.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a Python file first."));
     return;
   }
   const doc = editor.document;
@@ -238,7 +251,7 @@ async function cleanFile(runtime: Runtime): Promise<void> {
       ? vscode.workspace.notebookDocuments.find((nb) => nb.uri.fsPath === doc.uri.fsPath)
       : undefined;
   if (doc.isUntitled || notebook?.isUntitled) {
-    vscode.window.showInformationMessage("Siren: save the file first.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: save the file first."));
     return;
   }
   if (notebook?.isDirty) {
@@ -258,21 +271,20 @@ async function cleanFile(runtime: Runtime): Promise<void> {
 async function cleanWorkspace(runtime: Runtime, calls: WorkspaceCalls): Promise<void> {
   const entries = calls.entries();
   if (!entries.length) {
-    vscode.window.showInformationMessage("Siren: no siren() calls in this workspace.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: no siren() calls in this workspace."));
     return;
   }
   const total = entries.reduce((sum, e) => sum + e.calls.length, 0);
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const picked = await vscode.window.showQuickPick(
     [
-      { label: `$(trash) Remove ${plural(total, "call")} from ${plural(entries.length, "file")}`, remove: true },
+      { label: "$(trash) " + vscode.l10n.t("Remove {0} from {1}", calls_(total), files_(entries.length)), remove: true },
       ...entries.map((e) => ({
         label: vscode.workspace.asRelativePath(e.uri),
-        description: plural(e.calls.length, "call"),
+        description: calls_(e.calls.length),
         remove: false,
       })),
     ],
-    { placeHolder: "Files with siren() calls. Pick the first item to remove them all (a call alone in a block becomes pass)." },
+    { placeHolder: vscode.l10n.t("Files with siren() calls. Pick the first item to remove them all (a call alone in a block becomes pass).") },
   );
   if (!picked?.remove) {
     return;
@@ -285,11 +297,11 @@ async function cleanWorkspace(runtime: Runtime, calls: WorkspaceCalls): Promise<
   const skipped: string[] = [];
   try {
     await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "Siren: removing siren() calls", cancellable: false },
+      { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t("Siren: removing siren() calls"), cancellable: false },
       async (progress) => {
         for (let i = 0; i < files.length; i += BATCH) {
           const batch = files.slice(i, i + BATCH);
-          progress.report({ message: `${Math.min(i + BATCH, files.length)}/${files.length} files`, increment: (batch.length / files.length) * 100 });
+          progress.report({ message: vscode.l10n.t("{0}/{1} files", Math.min(i + BATCH, files.length), files.length), increment: (batch.length / files.length) * 100 });
           const cwd = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(batch[0]))?.uri.fsPath ?? path.dirname(batch[0]);
           const result = await runModule(runtime, "siren.clean", batch, cwd, vscode.Uri.file(batch[0]));
           removed += parseRemovedCount(result.stdout);
@@ -301,9 +313,9 @@ async function cleanWorkspace(runtime: Runtime, calls: WorkspaceCalls): Promise<
     vscode.window.showErrorMessage(`Siren: ${(error as Error).message}`);
     return;
   }
-  const done = `Siren: removed ${plural(removed, "line")} from ${plural(files.length, "file")}.`;
+  const done = vscode.l10n.t("Siren: removed {0} from {1}.", lines_(removed), files_(files.length));
   if (skipped.length) {
-    vscode.window.showWarningMessage(`${done} Skipped ${plural(skipped.length, "file")}: ${skipped.join("; ")}`);
+    vscode.window.showWarningMessage(done + " " + vscode.l10n.t("Skipped {0}: {1}", files_(skipped.length), skipped.join("; ")));
   } else {
     vscode.window.showInformationMessage(done);
   }
@@ -317,20 +329,20 @@ async function statusMenu(calls: WorkspaceCalls): Promise<void> {
   const items: (vscode.QuickPickItem & { command: string })[] = [];
   if (here > 0) {
     items.push({
-      label: `$(file) Remove from this file`,
-      description: `${here} call${here === 1 ? "" : "s"}`,
+      label: "$(file) " + vscode.l10n.t("Remove from this file"),
+      description: calls_(here),
       command: "siren.cleanFile",
     });
   }
   if (total > 0) {
     items.push({
-      label: `$(files) Remove from the whole workspace`,
-      description: `${total} call${total === 1 ? "" : "s"} in ${calls.entries().length} file${calls.entries().length === 1 ? "" : "s"}`,
+      label: "$(files) " + vscode.l10n.t("Remove from the whole workspace"),
+      description: vscode.l10n.t("{0} in {1}", calls_(total), files_(calls.entries().length)),
       command: "siren.cleanWorkspace",
     });
   }
-  items.push({ label: "$(list-tree) Show all calls", description: "Siren → Calls", command: "siren.calls.focus" });
-  const picked = await vscode.window.showQuickPick(items, { placeHolder: "siren() calls" });
+  items.push({ label: "$(list-tree) " + vscode.l10n.t("Show all calls"), description: "Siren → Calls", command: "siren.calls.focus" });
+  const picked = await vscode.window.showQuickPick(items, { placeHolder: vscode.l10n.t("siren() calls") });
   if (picked) {
     await vscode.commands.executeCommand(picked.command);
   }
@@ -347,34 +359,35 @@ async function runClean(
     const dry = await runModule(runtime, "siren.clean", [target, "--dry-run"], cwd, resource);
     const preview = parseCleanPreview(dry.stdout);
     if (preview.total === 0) {
-      vscode.window.showInformationMessage(`Siren: no siren() calls in ${displayName}.`);
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: no siren() calls in {0}.", displayName));
       return;
     }
 
-    const lines = `${preview.total} line${preview.total === 1 ? "" : "s"}`;
+    const lines = lines_(preview.total);
     if (preview.files.length > 1) {
       // Show which files will change before asking.
       const picked = await vscode.window.showQuickPick(
         [
-          { label: `$(trash) Remove ${lines} from ${preview.files.length} files`, remove: true },
+          { label: "$(trash) " + vscode.l10n.t("Remove {0} from {1}", lines, files_(preview.files.length)), remove: true },
           ...preview.files.map((f) => ({
             label: vscode.workspace.asRelativePath(path.resolve(cwd, f.path)),
-            description: `${f.lines} line${f.lines === 1 ? "" : "s"}`,
+            description: lines_(f.lines),
             remove: false,
           })),
         ],
-        { placeHolder: `siren() calls found in ${displayName}. Pick the first item to remove them all.` },
+        { placeHolder: vscode.l10n.t("siren() calls found in {0}. Pick the first item to remove them all.", displayName) },
       );
       if (!picked?.remove) {
         return;
       }
     } else {
+      const remove = vscode.l10n.t("Remove");
       const choice = await vscode.window.showWarningMessage(
-        `Remove ${lines} with siren() from ${displayName}?`,
-        { modal: true, detail: "A call that is the only line in a block is replaced by `pass`." },
-        "Remove",
+        vscode.l10n.t("Remove {0} with siren() from {1}?", lines, displayName),
+        { modal: true, detail: vscode.l10n.t("A call that is the only line in a block is replaced by `pass`.") },
+        remove,
       );
-      if (choice !== "Remove") {
+      if (choice !== remove) {
         return;
       }
     }
@@ -382,15 +395,15 @@ async function runClean(
     const result = await runModule(runtime, "siren.clean", [target], cwd, resource);
     const removed = parseRemovedCount(result.stdout);
     const kept = preview.total - removed;
-    const keptNote = " A file is left untouched when removing its calls can't produce valid Python, even with `pass`.";
+    const keptNote = " " + vscode.l10n.t("A file is left untouched when removing its calls can't produce valid Python, even with `pass`.");
     if (removed === 0) {
-      vscode.window.showWarningMessage(`Siren: nothing was removed from ${displayName}.${keptNote}`);
+      vscode.window.showWarningMessage(vscode.l10n.t("Siren: nothing was removed from {0}.", displayName) + keptNote);
     } else if (kept > 0) {
       vscode.window.showWarningMessage(
-        `Siren: removed ${removed} line(s) from ${displayName}; ${kept} kept.${keptNote}`,
+        vscode.l10n.t("Siren: removed {0} from {1}; {2} kept.", lines_(removed), displayName, kept) + keptNote,
       );
     } else {
-      vscode.window.showInformationMessage(`Siren: removed ${removed} line(s) from ${displayName}.`);
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: removed {0} from {1}.", lines_(removed), displayName));
     }
   } catch (error) {
     vscode.window.showErrorMessage(`Siren: ${(error as Error).message}`);

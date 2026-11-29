@@ -16,20 +16,20 @@ const TEMPLATES = [
 export async function newFromTemplate(runtime: Runtime, target?: vscode.Uri): Promise<void> {
   const base = baseFolder(target);
   if (!base) {
-    vscode.window.showInformationMessage("Siren: open a folder first.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a folder first."));
     return;
   }
   const template = await vscode.window.showQuickPick(TEMPLATES, {
-    title: `New from template in ${vscode.workspace.asRelativePath(base) || base}`,
+    title: vscode.l10n.t("New from template in {0}", vscode.workspace.asRelativePath(base) || base),
   });
   if (!template) {
     return;
   }
   const name = await vscode.window.showInputBox({
-    title: `New ${template.label}`,
-    prompt: "Name (a Python identifier)",
+    title: vscode.l10n.t("New {0}", template.label),
+    prompt: vscode.l10n.t("Name (a Python identifier)"),
     placeHolder: template.label === "class" || template.label === "dataclass" ? "Widget" : "my_tool",
-    validateInput: (v) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(v) ? undefined : "Use letters, digits and _, not starting with a digit."),
+    validateInput: (v) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(v) ? undefined : vscode.l10n.t("Use letters, digits and _, not starting with a digit.")),
   });
   if (!name) {
     return;

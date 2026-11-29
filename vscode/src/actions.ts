@@ -156,15 +156,16 @@ export class ActionsView implements vscode.TreeDataProvider<Node> {
 
   getTreeItem(node: Node): vscode.TreeItem {
     if ("actions" in node) {
-      const item = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
+      // Labels are translated when drawn (the English text is the key).
+      const item = new vscode.TreeItem(vscode.l10n.t(node.label), vscode.TreeItemCollapsibleState.Expanded);
       item.iconPath = new vscode.ThemeIcon(node.icon);
       return item;
     }
-    const item = new vscode.TreeItem(node.label);
-    item.description = node.description;
-    item.tooltip = node.tooltip;
+    const item = new vscode.TreeItem(vscode.l10n.t(node.label));
+    item.description = node.description && vscode.l10n.t(node.description);
+    item.tooltip = vscode.l10n.t(node.tooltip);
     item.iconPath = new vscode.ThemeIcon(node.icon);
-    item.command = { command: node.command, title: node.label };
+    item.command = { command: node.command, title: vscode.l10n.t(node.label) };
     return item;
   }
 }

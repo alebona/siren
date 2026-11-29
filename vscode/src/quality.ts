@@ -67,35 +67,35 @@ export class QualityChecker implements vscode.Disposable {
   async checkActiveFile(): Promise<void> {
     const doc = vscode.window.activeTextEditor?.document;
     if (!doc || doc.languageId !== "python" || doc.isUntitled) {
-      vscode.window.showInformationMessage("Siren: open a saved Python file to check it.");
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a saved Python file to check it."));
       return;
     }
     if (doc.isDirty) {
       await doc.save(); // the check reads the file from disk
     }
-    const name = doc.uri.path.split("/").pop();
+    const name = doc.uri.path.split("/").pop() ?? "";
     try {
       const total = await this.check(doc.uri.fsPath);
       if (total === 0) {
-        vscode.window.showInformationMessage(`Siren: no code quality issues in ${name}.`);
+        vscode.window.showInformationMessage(vscode.l10n.t("Siren: no code quality issues in {0}.", name));
       } else {
         vscode.commands.executeCommand("workbench.actions.view.problems");
-        vscode.window.setStatusBarMessage(`Siren: ${total} issue${total === 1 ? "" : "s"} in ${name}`, 5000);
+        vscode.window.setStatusBarMessage(total === 1 ? vscode.l10n.t("Siren: 1 issue in {0}", name) : vscode.l10n.t("Siren: {0} issues in {1}", total, name), 5000);
       }
     } catch (error) {
-      vscode.window.showErrorMessage(`Siren: couldn't check ${name}: ${(error as Error).message}`);
+      vscode.window.showErrorMessage(vscode.l10n.t("Siren: couldn't check {0}: {1}", name, (error as Error).message));
     }
   }
 
   async checkWorkspace(): Promise<void> {
     const folders = vscode.workspace.workspaceFolders ?? [];
     if (!folders.length) {
-      vscode.window.showInformationMessage("Siren: open a folder first.");
+      vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a folder first."));
       return;
     }
     try {
       const total = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: "Siren: checking code quality…" },
+        { location: vscode.ProgressLocation.Notification, title: vscode.l10n.t("Siren: checking code quality…") },
         async () => {
           let sum = 0;
           for (const folder of folders) {
@@ -105,7 +105,7 @@ export class QualityChecker implements vscode.Disposable {
         },
       );
       if (total === 0) {
-        vscode.window.showInformationMessage("Siren: no code quality issues found.");
+        vscode.window.showInformationMessage(vscode.l10n.t("Siren: no code quality issues found."));
       } else {
         vscode.commands.executeCommand("workbench.actions.view.problems");
       }

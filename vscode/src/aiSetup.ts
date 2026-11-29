@@ -46,7 +46,7 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
     (vscode.window.activeTextEditor && vscode.workspace.getWorkspaceFolder(vscode.window.activeTextEditor.document.uri)) ||
     vscode.workspace.workspaceFolders?.[0];
   if (!folder) {
-    vscode.window.showInformationMessage("Siren: open your project folder first.");
+    vscode.window.showInformationMessage(vscode.l10n.t("Siren: open your project folder first."));
     return;
   }
   const root = folder.uri.fsPath;
@@ -60,7 +60,7 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
         // Preselect what the project already has, or the two most common.
         picked: existing.length ? existing.includes(f) : f.file === "CLAUDE.md" || f.file === "AGENTS.md",
       })),
-      { canPickMany: true, title: "Siren: tell which AI assistants how to use it?", placeHolder: "Files to add the Siren instructions to" },
+      { canPickMany: true, title: vscode.l10n.t("Siren: tell which AI assistants how to use it?"), placeHolder: vscode.l10n.t("Files to add the Siren instructions to") },
     );
     if (!picks || !picks.length) {
       return;
@@ -80,11 +80,11 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
   }
   // Not awaited: the command is done once the files are written, whether or
   // not anyone clicks the button.
-  const open = "Open " + chosen[0];
+  const open = vscode.l10n.t("Open {0}", chosen[0]);
   const first = chosen[0];
   void vscode.window
     .showInformationMessage(
-      `Siren: AI assistants are set up. ${chosen.join(", ")} now explain how to use Siren, and every program run by Python ${python.version} gets siren() without an import, so values from code the assistant runs show up in your editor too.`,
+      vscode.l10n.t("Siren: AI assistants are set up. {0} now explain how to use Siren, and every program run by Python {1} gets siren() without an import, so values from code the assistant runs show up in your editor too.", chosen.join(", "), python.version),
       open,
     )
     .then((choice) => {

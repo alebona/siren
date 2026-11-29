@@ -30,7 +30,7 @@ export class SnippetForm {
     }
     const panel = vscode.window.createWebviewPanel(
       "siren.snippetForm",
-      existing ? `Snippet: ${existing.name}` : "New snippet",
+      existing ? vscode.l10n.t("Snippet: {0}", existing.name) : vscode.l10n.t("New snippet"),
       vscode.ViewColumn.Active,
       { enableScripts: true, retainContextWhenHidden: true },
     );
@@ -56,7 +56,7 @@ export class SnippetForm {
           panel.webview.postMessage({ type: "error", field: "name", message: error });
           return;
         }
-        vscode.window.setStatusBarMessage(`Siren: saved snippet "${name}"`, 3000);
+        vscode.window.setStatusBarMessage(vscode.l10n.t("Siren: saved snippet \"{0}\"", name), 3000);
         panel.dispose();
       } else if (msg.type === "delete" && existing) {
         if (await handlers.remove(existing.name)) {
@@ -67,6 +67,15 @@ export class SnippetForm {
   }
 }
 
+function esc(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Translated and escaped for HTML. */
+function t(message: string, ...args: string[]): string {
+  return esc(vscode.l10n.t(message, ...args));
+}
+
 function html(webview: vscode.Webview, data: SnippetData, editing: boolean): string {
   const nonce = crypto.randomBytes(16).toString("base64");
   // Safe to embed in a <script>: "<" can't close the tag once escaped.
@@ -75,7 +84,7 @@ function html(webview: vscode.Webview, data: SnippetData, editing: boolean): str
     "\\u003c",
   );
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${esc(vscode.env.language)}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
@@ -100,19 +109,19 @@ function html(webview: vscode.Webview, data: SnippetData, editing: boolean): str
 </style>
 </head>
 <body>
-  <h1>${editing ? "Edit snippet" : "New snippet"}</h1>
-  <label for="name">Name</label>
+  <h1>${editing ? t("Edit snippet") : t("New snippet")}</h1>
+  <label for="name">${t("Name")}</label>
   <input id="name" placeholder="query-users" autocomplete="off">
   <div class="error" id="name-error"></div>
-  <label for="tags">Tags</label>
+  <label for="tags">${t("Tags")}</label>
   <input id="tags" placeholder="sql, django" autocomplete="off">
-  <div class="hint">Separated by commas. Optional.</div>
-  <label for="content">Code</label>
+  <div class="hint">${t("Separated by commas. Optional.")}</div>
+  <label for="content">${t("Code")}</label>
   <textarea id="content" spellcheck="false" placeholder="SELECT * FROM users WHERE id = {{id}}"></textarea>
-  <div class="hint">Write <code>{{name}}</code> where a value changes: it becomes a field you fill in and move through with Tab when inserting.</div>
+  <div class="hint">${t("Write {0} where a value changes: it becomes a field you fill in and move through with Tab when inserting.", "@@code@@").replace("@@code@@", "<code>{{name}}</code>")}</div>
   <div class="actions">
-    ${editing ? '<button class="secondary" id="delete">Delete</button>' : ""}
-    <button id="save">Save</button>
+    ${editing ? `<button class="secondary" id="delete">${t("Delete")}</button>` : ""}
+    <button id="save">${t("Save")}</button>
   </div>
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
