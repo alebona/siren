@@ -2,6 +2,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { ActionsView } from "./actions";
 import { EnvChecker } from "./envCheck";
+import { setUpForAiAssistants } from "./aiSetup";
 import { EnvironmentInstaller } from "./environment";
 import { ImportOrganizer } from "./organizeImports";
 import { CallHighlighter } from "./highlight";
@@ -31,6 +32,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const env = new EnvChecker();
   const calls = new WorkspaceCalls();
   const actions = new ActionsView();
+  const installer = new EnvironmentInstaller(context, runtime);
   findManagePy().then((found) => actions.setDjango(found.length > 0));
 
   context.subscriptions.push(
@@ -41,7 +43,8 @@ export function activate(context: vscode.ExtensionContext): void {
     env,
     calls,
     new CallHighlighter(calls),
-    new EnvironmentInstaller(context, runtime),
+    installer,
+    vscode.commands.registerCommand("siren.setUpAi", (files?: string[]) => setUpForAiAssistants(installer, files)),
     new ImportOrganizer(runtime),
     new CallsView(calls, inline),
     // Internal: lets the integration tests read the workspace total.

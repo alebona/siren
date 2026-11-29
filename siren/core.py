@@ -106,6 +106,10 @@ EDITOR_EVENTS_ENV = "SIREN_VSCODE_EVENTS"
 
 
 def _emit_editor_event(frame, name, value_text, label=None):
+    _emit_at(frame.f_code.co_filename, frame.f_lineno, name, value_text, label)
+
+
+def _emit_at(filename, line, name, value_text, label=None):
     path = os.environ.get(EDITOR_EVENTS_ENV)
     if not path or _SIREN_CONFIG["quiet"]:
         return
@@ -113,8 +117,8 @@ def _emit_editor_event(frame, name, value_text, label=None):
         import json
 
         event = {
-            "file": os.path.abspath(frame.f_code.co_filename),
-            "line": frame.f_lineno,
+            "file": os.path.abspath(filename),
+            "line": line,
             "name": _ensure_text(name),
             "value": _ensure_text(value_text),
             "label": label,
@@ -168,14 +172,39 @@ def _get_call_source(frame):
 
 
 def get_rel_path(frame):
-    caminho = frame.f_code.co_filename
+    return _rel_path(frame.f_code.co_filename)
 
+
+def _rel_path(caminho):
     root = find_project_root(caminho)
 
     if root:
         return os.path.relpath(caminho, root)
 
     return caminho
+
+
+def _message(filename, line, text, name, label=None):
+    """
+    Print a message attributed to a place in the user's code (not to siren
+    itself) and report it to the editor at that line. Used by siren.info and
+    @siren.trace, whose messages would otherwise point inside siren/core.py.
+    """
+    if not _SIREN_CONFIG["enabled"]:
+        return
+    prefix = _fmt("{}[{} SIREN {} {}:{}]{}", COLOR, EMOJI, _format_timestamp(), _rel_path(filename), line, RESET)
+    if label:
+        prefix += _fmt(" {}{}{}", COLOR, label, RESET)
+    _print_output(_fmt("{} {}{}{}", prefix, COLOR, text, RESET))
+    _emit_at(filename, line, name, text, label)
+
+
+def _trace_message(target, text):
+    """@siren.trace messages go to the decorated function's own line."""
+    code = getattr(target, "__code__", None)
+    if code is None:
+        return info(text)
+    _message(code.co_filename, code.co_firstlineno, text, getattr(target, "__name__", "?"), "trace")
 
 
 def _extract_args(frame):
@@ -507,20 +536,20 @@ def trace(func=None, **options):
             arg_text = _format_trace_args(target, args, kwargs) if show_args else ""
             call_label = _fmt("Calling {}", target.__name__)
             call_label += _fmt("({})", arg_text) if arg_text else "()"
-            siren.info(call_label)
+            _trace_message(target, call_label)
             return _perf_counter() if timeit else None
 
         def on_error(e, start):
-            siren.info(_fmt("Exception in {} -> {}: {}", target.__name__, type(e).__name__, _exception_text(e)))
+            _trace_message(target, _fmt("Exception in {} -> {}: {}", target.__name__, type(e).__name__, _exception_text(e)))
 
         def after(result, start):
             elapsed_text = _fmt(" ({:.6f}s)", _perf_counter() - start) if timeit else ""
             if show_return and result is not None:
                 result_text = _format_value_for_trace(result, max_len=100)
                 type_text = _fmt(" [{}]", type(result).__name__) if show_type else ""
-                siren.info(_fmt("Returned from {} -> {}{}{}", target.__name__, result_text, type_text, elapsed_text))
+                _trace_message(target, _fmt("Returned from {} -> {}{}{}", target.__name__, result_text, type_text, elapsed_text))
             elif show_return and result is None and timeit:
-                siren.info(_fmt("Completed {} (None){}", target.__name__, elapsed_text))
+                _trace_message(target, _fmt("Completed {} (None){}", target.__name__, elapsed_text))
 
         return _wrap(target, before, after, on_error)
 
@@ -532,9 +561,23 @@ def trace(func=None, **options):
 
 def info(*args, **kwargs):
     """
-    Siren info message
+    A plain message with file and line, without "name =":
+    siren.info("cache warmed", label="startup"). Returns its argument(s),
+    like siren().
     """
-    siren(*args, **kwargs)
+    frame = inspect.currentframe().f_back
+    parts = []
+    for value in args:
+        if isinstance(value, (bytes, text_type)):
+            parts.append(_ensure_text(value))
+        elif _is_simple(value):
+            parts.append(_ensure_text(str(value)))
+        else:
+            parts.append(_ensure_text(pprint.pformat(value)))
+    _message(frame.f_code.co_filename, frame.f_lineno, u" ".join(parts), "info", kwargs.get("label"))
+    if len(args) == 1:
+        return args[0]
+    return args
 
 
 def set_quiet(enabled=True):

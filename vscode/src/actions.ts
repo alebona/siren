@@ -46,6 +46,13 @@ export const GROUPS: Group[] = [
         command: "siren.runFile",
       },
       {
+        label: "Set up for AI assistants",
+        tooltip:
+          "Teach Claude Code, Cursor, Copilot and other agents to check code with siren() and read the values, and to clean up before finishing (adds a short section to CLAUDE.md / AGENTS.md / .cursorrules)",
+        icon: "sparkle",
+        command: "siren.setUpAi",
+      },
+      {
         label: "Enable everywhere",
         tooltip:
           "Make siren() work without an import in every program this project's Python runs, not only in VS Code terminals: servers, external terminals, scripts run by other tools",

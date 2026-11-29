@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- **Set up for AI assistants** (Actions panel, or `Siren: Set Up for AI Assistants`): Claude Code, Cursor, Copilot and other agents learn to check code with `siren()` instead of guessing, read what it captured, and remove every call before they finish. It adds a short section to `CLAUDE.md`, `AGENTS.md`, `.cursorrules` or `.github/copilot-instructions.md` (your pick; running it again updates the section instead of adding another) and enables Siren for the project's Python, so the code the assistant runs reports to your editor too.
+- **`python -m siren.values`** lists the values `siren()` captured, newest last, as text or `--json`, filtered with `--file`, or `--clear` before a run. It's how an AI assistant (or a script) sees what the code did.
+- `@siren.trace` messages and `siren.info()` now point at your code: trace lines show at the decorated function, and `siren.info("...")` at the line that called it, without a `name =`. They used to show `siren/core.py` and `*args`.
+
 ## 1.4.0
 
 - **Organize imports** (`Siren: Organize Imports`, Actions panel, or right-click): sorts and groups a file's imports the PEP 8 way, in the layout isort and Black use: `__future__`, standard library, third party, this project, relative, one blank line between groups. Splits `import a, b`, merges `from x import ...` lines for one module, wraps long ones in parentheses, keeps comments with their import, and never removes an import. It runs on the project's own Python, so **Python 2.7 projects work**, where isort and Ruff can't read the code. Turn it on at save with `siren.imports.organizeOnSave`, or `"editor.codeActionsOnSave": {"source.organizeImports.siren": "explicit"}`; set the wrap width with `siren.imports.lineLength` (79).
