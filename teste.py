@@ -1,5 +1,9 @@
 from siren import siren
 
-x = 10
-print("ok")
-siren(x)
+usuario = {"nome": "Ana", "itens": [1, 2, 3]}
+
+for i in range(3):
+    siren(i, label="loop")
+
+siren(usuario, label="usuario")
+

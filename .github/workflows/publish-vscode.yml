@@ -7,6 +7,13 @@ on:
   push:
     tags:
       - 'vscode-v*'
+  # Publish an already released version to Open VSX only (the Marketplace
+  # already has it): Actions > Publish VS Code extension > Run workflow.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish, e.g. vscode-v1.5.0'
+        required: true
 
 jobs:
   publish:
@@ -22,6 +29,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        ref: ${{ inputs.tag || github.ref }}
 
     - uses: actions/setup-node@v4
       with:
@@ -39,8 +48,8 @@ jobs:
     - name: Check the tag matches package.json
       run: |
         expected="vscode-v$(node -p "require('./package.json').version")"
-        if [ "$GITHUB_REF_NAME" != "$expected" ]; then
-          echo "Tag $GITHUB_REF_NAME does not match package.json ($expected)"; exit 1
+        if [ "$TAG" != "$expected" ]; then
+          echo "Tag $TAG does not match package.json ($expected)"; exit 1
         fi
 
     - name: Test
@@ -52,11 +61,19 @@ jobs:
       run: npx vsce package -o siren.vsix
 
     - name: Publish to the VS Code Marketplace (Trusted Publishing)
+      if: ${{ github.event_name == 'push' }}
       run: npx vsce publish --packagePath siren.vsix --oidc
 
     # Skipped until the OVSX_PAT secret is added to the repository.
     - name: Publish to Open VSX (VSCodium, Cursor, Windsurf)
       if: ${{ env.OVSX_PAT != '' }}
-      run: npx --yes ovsx@0.10.1 publish siren.vsix
+      run: |
+        # The namespace (the package.json publisher) is created on the first publish.
+        publisher="$(node -p "require('./package.json').publisher")"
+        if ! curl -sf "https://open-vsx.org/api/$publisher" > /dev/null; then
+          npx --yes ovsx@0.10.1 create-namespace "$publisher"
+        fi
+        npx --yes ovsx@0.10.1 publish siren.vsix
     env:
       OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      TAG: ${{ inputs.tag || github.ref_name }}
