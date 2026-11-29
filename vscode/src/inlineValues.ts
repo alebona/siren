@@ -9,6 +9,8 @@ interface SirenEvent {
   name: string;
   value: string;
   label?: string | null;
+  /** One line for the end of the code line (tables, arrays); "value" has the detail. */
+  summary?: string;
   ts: string;
 }
 
@@ -46,7 +48,7 @@ export class InlineValues implements vscode.Disposable {
   captured = 0;
 
   /** Latest value captured at a 1-based line of a file, if that line has run. */
-  lastValue(file: string, line: number): { name: string; value: string } | undefined {
+  lastValue(file: string, line: number): { name: string; value: string; summary?: string } | undefined {
     const history = this.values.get(key(file))?.get(line);
     return history?.[history.length - 1];
   }
@@ -155,7 +157,7 @@ export class InlineValues implements vscode.Disposable {
           range: new vscode.Range(end, end),
           hoverMessage: hover,
           renderOptions: {
-            after: { contentText: `🧜 ${last.name} = ${summarize(last.value)}${repeat}` },
+            after: { contentText: `🧜 ${last.name} = ${summarize(last.summary ?? last.value)}${repeat}` },
           },
         });
       }

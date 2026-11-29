@@ -244,7 +244,7 @@ export class CallsView implements vscode.TreeDataProvider<Node>, vscode.Disposab
     const { uri, call } = node;
     const captured = this.inline.lastValue(uri.fsPath, call.line);
     const item = new vscode.TreeItem(call.text.length > 60 ? call.text.slice(0, 59) + "…" : call.text);
-    item.description = `L${call.line}${captured ? `  = ${summarize(captured.value, 40)}` : ""}`;
+    item.description = `L${call.line}${captured ? `  = ${summarize(captured.summary ?? captured.value, 40)}` : ""}`;
     const tooltip = new vscode.MarkdownString();
     tooltip.appendCodeblock(call.text, "python");
     if (captured) {

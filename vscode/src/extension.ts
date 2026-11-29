@@ -232,15 +232,22 @@ async function cleanFile(runtime: Runtime): Promise<void> {
     return;
   }
   const doc = editor.document;
-  if (doc.isUntitled) {
+  // In a Jupyter notebook the editor holds one cell: clean the whole notebook.
+  const notebook =
+    doc.uri.scheme === "vscode-notebook-cell"
+      ? vscode.workspace.notebookDocuments.find((nb) => nb.uri.fsPath === doc.uri.fsPath)
+      : undefined;
+  if (doc.isUntitled || notebook?.isUntitled) {
     vscode.window.showInformationMessage("Siren: save the file first.");
     return;
   }
-  if (doc.isDirty) {
+  if (notebook?.isDirty) {
+    await notebook.save();
+  } else if (!notebook && doc.isDirty) {
     await doc.save();
   }
-  const file = doc.uri.fsPath;
-  await runClean(runtime, file, path.dirname(file), doc.uri, path.basename(file));
+  const file = notebook ? notebook.uri.fsPath : doc.uri.fsPath;
+  await runClean(runtime, file, path.dirname(file), vscode.Uri.file(file), path.basename(file));
 }
 
 /**

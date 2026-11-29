@@ -821,3 +821,40 @@ class TestMessagesPointAtUserCode(unittest.TestCase):
         event = self._events()[0]
         self.assertEqual((event["line"], event["value"], event["label"]), (line, "cache warmed", "startup"))
         self.assertNotIn(" = ", out.getvalue())
+
+
+class TestCleanNotebook(unittest.TestCase):
+    def test_cleans_code_cells_and_leaves_the_rest(self):
+        import json
+        notebook = {
+            "cells": [
+                {"cell_type": "markdown", "metadata": {}, "source": ["# siren(x) in markdown stays\n"]},
+                {"cell_type": "code", "execution_count": 1, "metadata": {}, "outputs": [{"output_type": "stream", "name": "stdout", "text": ["x\n"]}],
+                 "source": ["import pandas as pd\n", "df = pd.DataFrame()\n", "siren(df)\n", "total = siren(len(df))"]},
+                {"cell_type": "code", "execution_count": 2, "metadata": {}, "outputs": [],
+                 "source": ["%time x = 1\n", "for i in range(3):\n", "    siren(i)\n"]},
+            ],
+            "metadata": {"language_info": {"name": "python"}},
+            "nbformat": 4,
+            "nbformat_minor": 5,
+        }
+        fd, path = tempfile.mkstemp(suffix=".ipynb")
+        with io.open(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(notebook, indent=1))
+        try:
+            with mock.patch("sys.stdout", new_callable=io.StringIO):
+                self.assertEqual(clean.clean_file(path, dry_run=True), 3)
+                removed = clean.clean_file(path)
+            with io.open(path, encoding="utf-8") as f:
+                result = json.loads(f.read())
+        finally:
+            os.remove(path)
+
+        self.assertEqual(removed, 3)
+        cells = result["cells"]
+        self.assertEqual(cells[0]["source"], ["# siren(x) in markdown stays\n"])
+        self.assertEqual(cells[1]["source"], ["import pandas as pd\n", "df = pd.DataFrame()\n", "total = len(df)"])
+        self.assertEqual(cells[1]["outputs"], notebook["cells"][1]["outputs"])
+        # A cell with a magic doesn't compile; pass goes in by the code's shape.
+        self.assertEqual(cells[2]["source"], ["%time x = 1\n", "for i in range(3):\n", "    pass\n"])
+        self.assertEqual(result["metadata"], notebook["metadata"])

@@ -453,7 +453,54 @@ def _read_source(path):
     return raw.decode("latin-1"), "latin-1"
 
 
+def _clean_notebook(path, dry_run=False):
+    """
+    A Jupyter notebook: clean each code cell on its own (a cell is its own
+    piece of code), leave markdown, outputs and metadata alone, and write
+    the JSON back the way Jupyter does (indent 1, UTF-8).
+    """
+    import json
+    from collections import OrderedDict
+
+    with io.open(path, encoding="utf-8") as f:
+        notebook = json.loads(f.read(), object_pairs_hook=OrderedDict)
+    total = 0
+    changed = False
+    for cell in notebook.get("cells", []):
+        if cell.get("cell_type") != "code":
+            continue
+        source = cell.get("source", [])
+        text = u"".join(source) if isinstance(source, list) else source
+        plan = _plan(text)
+        count = plan.changes()
+        if not count:
+            continue
+        if dry_run:
+            total += count
+            continue
+        edited = _apply_cuts_and_dedents(text.splitlines(True), plan, plan.string_lines)
+        # Cells with IPython magics (%time, !pip) don't compile as Python;
+        # _remove_lines then goes by the code's shape.
+        new_text = _remove_lines(edited, plan.remove, path, original=text)
+        if new_text is None:
+            continue
+        total += count
+        changed = True
+        cell["source"] = new_text.splitlines(True) if isinstance(source, list) else new_text
+    if dry_run:
+        if total:
+            safe_print("✓ {} ({} linhas)".format(path, total))
+        return total
+    if changed:
+        text = json.dumps(notebook, indent=1, ensure_ascii=False, separators=(",", ": "))
+        with io.open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(_text(text) + u"\n")
+    return total
+
+
 def clean_file(path, dry_run=False):
+    if path.endswith(".ipynb"):
+        return _clean_notebook(path, dry_run=dry_run)
     # Bytes are decoded by hand (see _read_source) and the result keeps the
     # file's own line endings (LF or CRLF) instead of rewriting every line in
     # the OS default, which would show the whole file as changed in git.
@@ -528,7 +575,7 @@ def clean_directory(root, dry_run=False):
         ]
 
         for name in files:
-            if name.endswith(".py"):
+            if name.endswith((".py", ".ipynb")):
                 total_removed += _clean_one(os.path.join(base, name), dry_run)
 
     return total_removed

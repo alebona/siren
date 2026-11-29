@@ -4,6 +4,8 @@
 
 - **Set up for AI assistants** (Actions panel, or `Siren: Set Up for AI Assistants`): Claude Code, Cursor, Copilot and other agents learn to check code with `siren()` instead of guessing, read what it captured, and remove every call before they finish. It adds a short section to `CLAUDE.md`, `AGENTS.md`, `.cursorrules` or `.github/copilot-instructions.md` (your pick; running it again updates the section instead of adding another) and enables Siren for the project's Python, so the code the assistant runs reports to your editor too.
 - **`python -m siren.values`** lists the values `siren()` captured, newest last, as text or `--json`, filtered with `--file`, or `--clear` before a run. It's how an AI assistant (or a script) sees what the code did.
+- **Data**: `siren(df)` on a pandas or polars DataFrame shows "DataFrame 1,250 rows × 4 columns: date, product, ..." at the end of the line and the first rows on hover and in the output; Series and numpy arrays get a one-line summary too. Siren never imports these libraries itself.
+- **Jupyter notebooks**: after Enable everywhere, the kernel has `siren()` without an import. Removing calls works on `.ipynb` files: every code cell is cleaned (cells with magics like `%time` included) while markdown, outputs and metadata are left alone.
 - `@siren.trace` messages and `siren.info()` now point at your code: trace lines show at the decorated function, and `siren.info("...")` at the line that called it, without a `name =`. They used to show `siren/core.py` and `*args`.
 
 ## 1.4.0

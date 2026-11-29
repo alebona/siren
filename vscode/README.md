@@ -29,6 +29,18 @@ for i in range(3):
 
 The rest of the API works too: `@siren.trace` logs a function's calls and return values, `siren.diff(a, b)` shows what changed between two objects, `siren.memory()` prints memory use, `with siren.catch():` prints a readable traceback, and `siren.breakpoint()` pauses and lists local variables.
 
+## Data and notebooks
+
+Tables and arrays read at a glance. `siren(df)` on a pandas or polars DataFrame shows its size and columns at the end of the line, with the first rows on hover and in the output; Series and numpy arrays get the same treatment:
+
+```python
+siren(sales)            🧜 sales = DataFrame 1,250 rows × 4 columns: date, product, qty, price
+siren(sales["price"])   🧜 sales["price"] = Series 'price' 1,250 values (float64)
+siren(matrix)           🧜 matrix = ndarray shape (3, 4) float64
+```
+
+In **Jupyter notebooks**, run **Enable everywhere** once with the notebook's Python selected: the kernel then has `siren()` without an import, and its output shows under the cell. Removing calls works on notebooks too: from a cell, click the 🧜 count, and every code cell is cleaned while markdown, outputs and metadata stay as they are.
+
 ## Coding with AI assistants
 
 Code from Claude Code, Cursor or Copilot still has to be checked, and reading it isn't the same as seeing what it does. **Set up for AI assistants** (Actions panel) does two things:

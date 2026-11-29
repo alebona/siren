@@ -71,6 +71,51 @@ def find_project_root(start_path):
         path = parent
 
 
+_PREVIEW_ROWS = 10
+
+
+def _describe_data(value):
+    """
+    (one-line summary, detailed text) for tables and arrays from pandas,
+    polars and numpy, or None. Found by type name and module, never by
+    importing those libraries, so siren stays light without them.
+
+        DataFrame 1,250 rows x 4 columns: date, product, qty, price
+        Series 'price' 1,250 values (float64)
+        ndarray shape (3, 4) float64
+    """
+    kind = type(value)
+    module = (getattr(kind, "__module__", "") or "").split(".")[0]
+    name = kind.__name__
+    try:
+        if module in ("pandas", "polars") and name == "DataFrame":
+            rows, cols = value.shape
+            columns = [_ensure_text(str(c)) for c in list(value.columns)]
+            shown = u", ".join(columns[:8]) + (u", …" if len(columns) > 8 else u"")
+            summary = _fmt(u"DataFrame {:,} rows × {:,} columns: {}", rows, cols, shown)
+            head = value.head(_PREVIEW_ROWS)
+            table = _ensure_text(head.to_string() if hasattr(head, "to_string") else str(head))
+            more = _fmt(u"\n… {:,} more rows", rows - _PREVIEW_ROWS) if rows > _PREVIEW_ROWS else u""
+            return summary, summary + u"\n" + table + more
+        if module in ("pandas", "polars") and name == "Series":
+            label = getattr(value, "name", None)
+            dtype = _ensure_text(str(getattr(value, "dtype", "")))
+            count = len(value)
+            summary = _fmt(
+                u"Series {}{:,} values ({})", _fmt(u"'{}' ", _ensure_text(str(label))) if label is not None else u"", count, dtype
+            )
+            head = value.head(_PREVIEW_ROWS)
+            body = _ensure_text(head.to_string() if hasattr(head, "to_string") else str(head))
+            more = _fmt(u"\n… {:,} more values", count - _PREVIEW_ROWS) if count > _PREVIEW_ROWS else u""
+            return summary, summary + u"\n" + body + more
+        if module == "numpy" and name == "ndarray":
+            summary = _fmt(u"ndarray shape {} {}", tuple(value.shape), _ensure_text(str(value.dtype)))
+            return summary, summary + u"\n" + _ensure_text(repr(value))
+    except Exception:
+        return None  # an unusual subclass: fall back to the plain repr
+    return None
+
+
 def _is_simple(value):
     # text_type too: on Python 2 that's unicode, which most Django strings
     # are (database fields, forms, request data). Printed through repr they'd
@@ -105,11 +150,11 @@ def _print_output(text):
 EDITOR_EVENTS_ENV = "SIREN_VSCODE_EVENTS"
 
 
-def _emit_editor_event(frame, name, value_text, label=None):
-    _emit_at(frame.f_code.co_filename, frame.f_lineno, name, value_text, label)
+def _emit_editor_event(frame, name, value_text, label=None, summary=None):
+    _emit_at(frame.f_code.co_filename, frame.f_lineno, name, value_text, label, summary)
 
 
-def _emit_at(filename, line, name, value_text, label=None):
+def _emit_at(filename, line, name, value_text, label=None, summary=None):
     path = os.environ.get(EDITOR_EVENTS_ENV)
     if not path or _SIREN_CONFIG["quiet"]:
         return
@@ -124,6 +169,9 @@ def _emit_at(filename, line, name, value_text, label=None):
             "label": label,
             "ts": _format_timestamp(),
         }
+        if summary:
+            # One line for the end of the code line; "value" keeps the detail.
+            event["summary"] = _ensure_text(summary)
         payload = json.dumps(event, ensure_ascii=True) + "\n"
         if not isinstance(payload, text_type):
             payload = payload.decode("utf-8")
@@ -401,14 +449,18 @@ def siren(*values, **kwargs):
 
             name = args[i] if i < len(args) else "?"
 
-            if _is_simple(v):
+            summary = None
+            described = _describe_data(v)
+            if described:
+                summary, text = described
+            elif _is_simple(v):
                 text = v if isinstance(v, text_type) else str(v)
             else:
                 text = pprint.pformat(v)
             output = _fmt("{} {}{} = {}{}", prefix, COLOR, name, text, RESET)
 
             _print_output(output)
-            _emit_editor_event(frame, name, text, label)
+            _emit_editor_event(frame, name, text, label, summary)
 
         if timeit:
             elapsed = time.time() - start
