@@ -1,0 +1,107 @@
+import * as vscode from "vscode";
+import { callBridge } from "./python";
+import { Runtime } from "./runtime";
+
+interface Organized {
+  text: string;
+  changed: boolean;
+  reason: string | null;
+}
+
+/** Code action kind, for "editor.codeActionsOnSave": { "source.organizeImports.siren": "explicit" }. */
+export const ORGANIZE_KIND = vscode.CodeActionKind.SourceOrganizeImports.append("siren");
+
+/**
+ * Sort and group a Python file's imports the PEP 8 way (see siren/imports.py),
+ * with the project's own interpreter, so Python 2.7 code works too.
+ */
+export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Disposable {
+  private readonly disposables: vscode.Disposable[] = [];
+
+  constructor(private readonly runtime: Runtime) {
+    this.disposables.push(
+      vscode.commands.registerCommand("siren.organizeImports", () => this.organizeActive()),
+      vscode.languages.registerCodeActionsProvider({ language: "python", scheme: "file" }, this, {
+        providedCodeActionKinds: [ORGANIZE_KIND],
+      }),
+      vscode.workspace.onWillSaveTextDocument((e) => {
+        const on = vscode.workspace.getConfiguration("siren", e.document.uri).get<boolean>("imports.organizeOnSave", false);
+        if (on && e.document.languageId === "python" && e.reason === vscode.TextDocumentSaveReason.Manual) {
+          e.waitUntil(this.edits(e.document).catch(() => []));
+        }
+      }),
+    );
+  }
+
+  /** The whole-document replacement, or nothing when already organized or left alone. */
+  async edits(doc: vscode.TextDocument): Promise<vscode.TextEdit[]> {
+    const result = await this.organize(doc);
+    if (!result.changed) {
+      return [];
+    }
+    const all = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
+    return [vscode.TextEdit.replace(all, result.text)];
+  }
+
+  private organize(doc: vscode.TextDocument): Promise<Organized> {
+    const lineLength = vscode.workspace.getConfiguration("siren", doc.uri).get<number>("imports.lineLength", 79);
+    return callBridge<Organized>(
+      this.runtime,
+      "organize_imports",
+      {
+        text: doc.getText(),
+        path: doc.uri.scheme === "file" ? doc.uri.fsPath : null,
+        workspace: vscode.workspace.getWorkspaceFolder(doc.uri)?.uri.fsPath ?? null,
+        line_length: lineLength,
+      },
+      doc.uri,
+    );
+  }
+
+  private async organizeActive(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || editor.document.languageId !== "python") {
+      vscode.window.showInformationMessage("Siren: open a Python file to organize its imports.");
+      return;
+    }
+    try {
+      const doc = editor.document;
+      const result = await this.organize(doc);
+      if (result.reason) {
+        vscode.window.showWarningMessage(`Siren: imports left as they are: ${result.reason}.`);
+      } else if (!result.changed) {
+        vscode.window.setStatusBarMessage("Siren: imports already organized", 3000);
+      } else {
+        const all = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
+        await editor.edit((b) => b.replace(all, result.text));
+        vscode.window.setStatusBarMessage("Siren: imports organized", 3000);
+      }
+    } catch (error) {
+      vscode.window.showErrorMessage(`Siren: couldn't organize imports: ${(error as Error).message}`);
+    }
+  }
+
+  async provideCodeActions(
+    doc: vscode.TextDocument,
+    _range: vscode.Range,
+    context: vscode.CodeActionContext,
+  ): Promise<vscode.CodeAction[]> {
+    // Only when asked for this kind (Source Action menu, or on save), so a
+    // Python run never happens on every cursor move.
+    if (!context.only || !ORGANIZE_KIND.intersects(context.only)) {
+      return [];
+    }
+    const edits = await this.edits(doc).catch(() => []);
+    if (!edits.length) {
+      return [];
+    }
+    const action = new vscode.CodeAction("Organize imports (Siren)", ORGANIZE_KIND);
+    action.edit = new vscode.WorkspaceEdit();
+    action.edit.set(doc.uri, edits);
+    return [action];
+  }
+
+  dispose(): void {
+    this.disposables.forEach((d) => d.dispose());
+  }
+}

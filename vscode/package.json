@@ -109,6 +109,11 @@
         "category": "Siren"
       },
       {
+        "command": "siren.organizeImports",
+        "title": "Organize Imports (PEP 8)",
+        "category": "Siren"
+      },
+      {
         "command": "siren.checkEnv",
         "title": "Check .env Against .env.example",
         "category": "Siren"
@@ -228,6 +233,11 @@
           "command": "siren.checkQualityFile",
           "when": "editorLangId == python && resourceScheme == file",
           "group": "siren@4"
+        },
+        {
+          "command": "siren.organizeImports",
+          "when": "editorLangId == python && resourceScheme == file",
+          "group": "siren@5"
         },
         {
           "command": "siren.insert",
@@ -478,6 +488,17 @@
           "default": 10,
           "minimum": 1,
           "description": "Flag functions whose cyclomatic complexity is above this number."
+        },
+        "siren.imports.organizeOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Organize a Python file's imports (PEP 8 groups, sorted) every time you save it. Or use \"editor.codeActionsOnSave\": {\"source.organizeImports.siren\": \"explicit\"}."
+        },
+        "siren.imports.lineLength": {
+          "type": "number",
+          "default": 79,
+          "minimum": 40,
+          "description": "Longest line for an import before it's wrapped in parentheses. PEP 8 says 79; Black uses 88."
         },
         "siren.django.runserverArgs": {
           "type": "array",

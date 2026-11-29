@@ -231,6 +231,37 @@ export async function run(): Promise<void> {
     await waitFor(async () => ((await captured()) > before ? true : undefined), "the child process's value", 60000);
   });
 
+  await check("Organize imports: PEP 8 groups through the command and the source action", async () => {
+    fs.mkdirSync(path.join(ws, "loja"), { recursive: true });
+    fs.writeFileSync(path.join(ws, "loja", "__init__.py"), "");
+    const file = path.join(ws, "imports_demo.py");
+    const messy = "import sys\nfrom loja import utils\nimport django\nimport os\n\nx = 1\n";
+    const organized = "import os\nimport sys\n\nimport django\n\nfrom loja import utils\n\nx = 1\n";
+    fs.writeFileSync(file, messy);
+    const editor = await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
+    try {
+      await vscode.commands.executeCommand("siren.organizeImports");
+      await waitFor(() => (editor.document.getText() === organized ? true : undefined), "the command to organize");
+
+      // The same through the source action (what editor.codeActionsOnSave runs).
+      await editor.edit((b) =>
+        b.replace(new vscode.Range(0, 0, editor.document.lineCount, 0), messy),
+      );
+      const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+        "vscode.executeCodeActionProvider",
+        editor.document.uri,
+        new vscode.Range(0, 0, 0, 0),
+        "source.organizeImports.siren",
+      );
+      const action = actions.find((a) => a.title === "Organize imports (Siren)");
+      assert.ok(action?.edit, `source action not offered (got: ${actions.map((a) => a.title).join(", ")})`);
+      await vscode.workspace.applyEdit(action.edit);
+      assert.equal(editor.document.getText(), organized);
+    } finally {
+      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    }
+  });
+
   await check("Enable for this environment: siren() works in a process started outside VS Code", async () => {
     const { execFileSync } = await import("node:child_process");
     const venv = path.join(ws, ".venv-enable");
