@@ -64,16 +64,9 @@ jobs:
       if: ${{ github.event_name == 'push' }}
       run: npx vsce publish --packagePath siren.vsix --oidc
 
-    # Skipped until the OVSX_PAT secret is added to the repository.
+    # Trusted Publishing too: open-vsx.org has this workflow registered for
+    # alebona/siren, so no Open VSX token is stored in the repo.
     - name: Publish to Open VSX (VSCodium, Cursor, Windsurf)
-      if: ${{ env.OVSX_PAT != '' }}
-      run: |
-        # The namespace (the package.json publisher) is created on the first publish.
-        publisher="$(node -p "require('./package.json').publisher")"
-        if ! curl -sf "https://open-vsx.org/api/$publisher" > /dev/null; then
-          npx --yes ovsx@0.10.1 create-namespace "$publisher"
-        fi
-        npx --yes ovsx@0.10.1 publish siren.vsix
+      run: npx --yes ovsx@1.4.0 publish --packagePath siren.vsix --trusted-publishing --skip-duplicate
     env:
-      OVSX_PAT: ${{ secrets.OVSX_PAT }}
       TAG: ${{ inputs.tag || github.ref_name }}
