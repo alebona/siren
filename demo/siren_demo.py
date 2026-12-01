@@ -13,10 +13,8 @@ def apply_discount(total, percent):
 orders = load_orders()
 paid = [o for o in orders if o["paid"]]
 revenue = sum(o["total"] for o in paid)
-siren(revenue)
 
 for order in orders:
     final = apply_discount(order["total"], 10)
-    siren(final)
 
 print("done")

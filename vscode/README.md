@@ -2,6 +2,8 @@
 
 Print-debugging for Python, without the cleanup. Write `siren(x)`, run your code, and see the value at the end of that line in the editor. When you're done, remove every call in one click.
 
+![Insert siren(), run the file, see the values inline, remove every call](media/demo.gif)
+
 Nothing to `pip install`: the extension carries its own runtime and makes `siren` available to any Python program you start from a VS Code terminal or the Python debugger. Works on Python 2.7 and 3, in plain scripts, Django, Flask, FastAPI and Jupyter.
 
 ## Quick start
