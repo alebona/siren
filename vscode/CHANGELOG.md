@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.3
 
 - The Marketplace page presents Siren as the Python toolkit it has become, not only print-debugging, and links the new GitHub forms for bugs and ideas.
 
