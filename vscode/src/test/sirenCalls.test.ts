@@ -28,6 +28,22 @@ test("findSirenLines finds calls and decorators, skips comments and defs", () =>
   assert.deepEqual(findSirenLines(src), [1, 2, 4, 9, 10]);
 });
 
+test("findSirenLines ignores siren( inside strings and docstrings", () => {
+  const src = [
+    '"""Module doc: call siren(x) to see x.', // 0
+    "It also mentions siren(y) on a second line.", // 1
+    '"""', // 2
+    "msg = 'use siren(x)'", // 3
+    'other = "siren(\\"a\\")"', // 4
+    "def f():", // 5
+    "    '''siren(z) in a function docstring'''", // 6
+    "    return siren(1)  # siren(2)", // 7
+    "s = r'\\'' ; siren(s)", // 8: escaped quote inside a raw string
+    "b = b'siren(x)'", // 9
+  ].join("\n");
+  assert.deepEqual(findSirenLines(src), [7, 8]);
+});
+
 test("findSirenLines handles CRLF", () => {
   assert.deepEqual(findSirenLines("a = 1\r\nsiren(a)\r\n"), [1]);
 });

@@ -1,10 +1,12 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { pythonEditor, trackPythonEditors } from "./editors";
 import { ActionsView } from "./actions";
 import { EnvChecker } from "./envCheck";
 import { setUpForAiAssistants } from "./aiSetup";
 import { EnvironmentInstaller } from "./environment";
 import { ImportOrganizer } from "./organizeImports";
+import { PylanceStub } from "./pylanceStub";
 import { CallHighlighter } from "./highlight";
 import { RequestsView } from "./http";
 import { InlineValues } from "./inlineValues";
@@ -25,6 +27,7 @@ import { SnippetsView } from "./snippets";
 import { CallsView, WorkspaceCalls } from "./workspaceCalls";
 
 export function activate(context: vscode.ExtensionContext): void {
+  context.subscriptions.push(trackPythonEditors());
   const runtime = new Runtime(context);
   const output = vscode.window.createOutputChannel("Siren");
   const inline = new InlineValues(runtime.eventsFile, output);
@@ -46,6 +49,7 @@ export function activate(context: vscode.ExtensionContext): void {
     installer,
     vscode.commands.registerCommand("siren.setUpAi", (files?: string[]) => setUpForAiAssistants(installer, files)),
     new ImportOrganizer(runtime),
+    new PylanceStub(context),
     new CallsView(calls, inline),
     // Internal: lets the integration tests read the workspace total.
     vscode.commands.registerCommand("siren._workspaceCallCount", () => calls.total()),
@@ -137,7 +141,7 @@ async function runDjango(runtime: Runtime): Promise<void> {
 async function runFile(runtime: Runtime, uri?: vscode.Uri): Promise<void> {
   const doc =
     (uri && (await vscode.workspace.openTextDocument(uri))) ||
-    (vscode.window.activeTextEditor?.document.languageId === "python" ? vscode.window.activeTextEditor.document : undefined);
+    pythonEditor()?.document;
   if (!doc || doc.languageId !== "python" || doc.isUntitled) {
     vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a saved Python file to run it."));
     return;
@@ -159,8 +163,8 @@ async function runFile(runtime: Runtime, uri?: vscode.Uri): Promise<void> {
 }
 
 async function insertSiren(): Promise<void> {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document.languageId !== "python") {
+  const editor = pythonEditor();
+  if (!editor) {
     return;
   }
   const doc = editor.document;
@@ -239,8 +243,8 @@ const PYTHON_KEYWORDS = new Set(
 );
 
 async function cleanFile(runtime: Runtime): Promise<void> {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document.languageId !== "python") {
+  const editor = pythonEditor();
+  if (!editor) {
     vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a Python file first."));
     return;
   }
@@ -323,8 +327,8 @@ async function cleanWorkspace(runtime: Runtime, calls: WorkspaceCalls): Promise<
 
 /** The status bar 🧜: this file or the whole workspace, or see the list. */
 async function statusMenu(calls: WorkspaceCalls): Promise<void> {
-  const editor = vscode.window.activeTextEditor;
-  const here = editor?.document.languageId === "python" ? findSirenLines(editor.document.getText()).length : 0;
+  const editor = pythonEditor();
+  const here = editor ? findSirenLines(editor.document.getText()).length : 0;
   const total = calls.total();
   const items: (vscode.QuickPickItem & { command: string })[] = [];
   if (here > 0) {

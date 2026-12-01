@@ -1,7 +1,12 @@
-# Tells Pylance that siren() is a builtin (Siren's runtime makes it one),
-# so calls without an import aren't underlined when this folder is opened.
+# Added by Siren: tells Pylance and Pyright that siren() is a builtin
+# (Siren's runtime makes it one at run time), so calls without an import
+# aren't flagged as undefined.
 from typing import Any, TypeVar
 
-_T = TypeVar("_T")
+_SirenT = TypeVar("_SirenT")
 
-def siren(value: _T = ..., *args: Any, **kwargs: Any) -> _T: ...
+class _Siren:
+    def __call__(self, value: _SirenT = ..., *args: Any, **kwargs: Any) -> _SirenT: ...
+    def __getattr__(self, name: str) -> Any: ...
+
+siren: _Siren

@@ -1,4 +1,6 @@
+import * as path from "node:path";
 import * as vscode from "vscode";
+import { pythonEditor } from "./editors";
 import { callBridge } from "./python";
 import { Runtime } from "./runtime";
 
@@ -59,8 +61,8 @@ export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Dispos
   }
 
   private async organizeActive(): Promise<void> {
-    const editor = vscode.window.activeTextEditor;
-    if (!editor || editor.document.languageId !== "python") {
+    const editor = pythonEditor();
+    if (!editor) {
       vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a Python file to organize its imports."));
       return;
     }
@@ -70,7 +72,10 @@ export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Dispos
       if (result.reason) {
         vscode.window.showWarningMessage(vscode.l10n.t("Siren: imports left as they are: {0}.", result.reason));
       } else if (!result.changed) {
-        vscode.window.setStatusBarMessage(vscode.l10n.t("Siren: imports already organized"), 3000);
+        // A message, not just the status bar: "nothing happened" must not look like a failure.
+        vscode.window.showInformationMessage(
+          vscode.l10n.t("Siren: the imports in {0} are already in PEP 8 order.", path.basename(doc.uri.fsPath)),
+        );
       } else {
         const all = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
         await editor.edit((b) => b.replace(all, result.text));

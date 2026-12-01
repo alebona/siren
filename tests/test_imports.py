@@ -62,6 +62,23 @@ class TestOrganizeImports(unittest.TestCase):
         self.assertEqual(result, source)
         self.assertIsNone(reason)
 
+    def test_module_dunders_before_the_imports_stay(self):
+        source = '"""Doc."""\n__author__ = "Ana"\n__version__ = "1.0"\n\nimport sys\nimport os\n'
+        result, reason = organize(source)
+        self.assertIsNone(reason)
+        self.assertEqual(result, '"""Doc."""\n__author__ = "Ana"\n__version__ = "1.0"\n\nimport os\nimport sys\n')
+
+    def test_code_before_the_imports_is_reported(self):
+        source = "x = 1\nimport sys\nimport os\n"
+        result, reason = organize(source)
+        self.assertEqual(result, source)
+        self.assertIn("line 1 comes before the first one, at line 2", reason)
+
+    def test_no_imports_is_nothing_to_do(self):
+        result, reason = organize("x = 1\n")
+        self.assertEqual(result, "x = 1\n")
+        self.assertIsNone(reason)
+
     def test_splits_multiple_imports_and_dedupes(self):
         result, _ = organize("import sys, os\nimport os\nfrom os import path\nfrom os import path, sep\n")
         self.assertEqual(result, "import os\nimport sys\nfrom os import path, sep\n")

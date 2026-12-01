@@ -36,6 +36,8 @@ export class InlineValues implements vscode.Disposable {
     },
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
   });
+  /** Hover only, on the empty range at the end of the line (where the value is drawn). */
+  private readonly hoverDecoration = vscode.window.createTextEditorDecorationType({});
   /** file key -> 1-based line -> recent events (newest last) */
   private readonly values = new Map<string, Map<number, SirenEvent[]>>();
   private readonly disposables: vscode.Disposable[] = [];
@@ -141,33 +143,41 @@ export class InlineValues implements vscode.Disposable {
     for (const editor of vscode.window.visibleTextEditors) {
       const fileValues = show ? this.values.get(key(editor.document.uri.fsPath)) : undefined;
       const options: vscode.DecorationOptions[] = [];
+      const hovers: vscode.DecorationOptions[] = [];
       for (const [line, history] of fileValues ?? []) {
         if (line - 1 >= editor.document.lineCount) {
           continue;
         }
         const last = history[history.length - 1];
-        const end = editor.document.lineAt(line - 1).range.end;
+        const lineRange = editor.document.lineAt(line - 1).range;
+        const end = lineRange.end;
         const repeat = history.length > 1 ? ` (last of ${history.length})` : "";
         const hover = new vscode.MarkdownString();
         for (const e of history.slice().reverse()) {
           hover.appendMarkdown(`**${e.name}** · ${e.ts}${e.label ? ` · ${e.label}` : ""}\n`);
           hover.appendCodeblock(e.value, "python");
         }
+        hovers.push({ range: new vscode.Range(end, end), hoverMessage: hover });
+        // The value spans the whole line, not just its end: text drawn after
+        // the line by several extensions comes out in order of where each
+        // range starts, so starting at column 0 puts the value before
+        // GitLens's blame on the cursor line instead of pushing it off-screen.
         options.push({
-          range: new vscode.Range(end, end),
-          hoverMessage: hover,
+          range: lineRange,
           renderOptions: {
             after: { contentText: `🧜 ${last.name} = ${summarize(last.summary ?? last.value)}${repeat}` },
           },
         });
       }
       editor.setDecorations(this.decoration, options);
+      editor.setDecorations(this.hoverDecoration, hovers);
     }
   }
 
   dispose(): void {
     fs.unwatchFile(this.eventsFile);
     this.decoration.dispose();
+    this.hoverDecoration.dispose();
     this.changed.dispose();
     this.disposables.forEach((d) => d.dispose());
   }

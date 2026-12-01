@@ -209,6 +209,35 @@ export async function run(): Promise<void> {
     await waitFor(async () => ((await captured()) > before ? true : undefined), "the run to report a value", 60000);
   });
 
+  await check("Run current file works when a panel that isn't a text editor has focus", async () => {
+    const captured = () => vscode.commands.executeCommand<number>("siren._capturedCount");
+    const before = await captured();
+    const file = path.join(ws, "run_unfocused.py");
+    fs.writeFileSync(file, "siren(40 + 2)\n");
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
+    // The snippet form is a webview opened beside the code: with it focused,
+    // VS Code reports no active text editor (like a chat panel would).
+    await vscode.commands.executeCommand("siren.snippets.add");
+    await waitFor(() => (vscode.window.activeTextEditor === undefined ? true : undefined), "the form to take focus");
+    try {
+      await vscode.commands.executeCommand("siren.runFile");
+      await waitFor(async () => ((await captured()) > before ? true : undefined), "the run to report a value", 60000);
+    } finally {
+      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    }
+  });
+
+  await check("Declare siren() for Pylance writes __builtins__.pyi once", async () => {
+    const stub = path.join(ws, "__builtins__.pyi");
+    fs.rmSync(stub, { force: true });
+    await vscode.commands.executeCommand("siren.declareBuiltin", vscode.Uri.file(path.join(ws, "run_unfocused.py")));
+    await vscode.commands.executeCommand("siren.declareBuiltin", vscode.Uri.file(path.join(ws, "run_unfocused.py")));
+    const text = fs.readFileSync(stub, "utf8");
+    assert(text.includes("siren: _Siren"), "the stub declares siren");
+    assert((text.match(/# Added by Siren/g) ?? []).length === 1, "added once");
+    fs.rmSync(stub, { force: true });
+  });
+
   await check("Run Django server: siren() in the autoreloader's child process reaches the editor", async () => {
     // Django isn't installed here: this manage.py does what runserver's
     // autoreloader does, re-running itself in a child with the same environment.

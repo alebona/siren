@@ -51,5 +51,6 @@
   "config.imports.organizeOnSave": "Organiza os imports de um arquivo Python (grupos da PEP 8, em ordem) toda vez que você salva. Ou use \"editor.codeActionsOnSave\": {\"source.organizeImports.siren\": \"explicit\"}.",
   "config.imports.lineLength": "Tamanho máximo da linha de um import antes de quebrar entre parênteses. A PEP 8 diz 79; o Black usa 88.",
   "config.django.runserverArgs": "Argumentos depois do manage.py para Rodar Servidor Django, ex.: [\"runserver\", \"0.0.0.0:8000\", \"--settings=myproject.settings.dev\"].",
-  "config.envCheck.enabled": "Compara o .env com o .env.example na raiz de cada pasta do workspace e marca as chaves que faltam em algum dos dois."
+  "config.envCheck.enabled": "Compara o .env com o .env.example na raiz de cada pasta do workspace e marca as chaves que faltam em algum dos dois.",
+  "command.declareBuiltin": "Declarar siren() para o Pylance (__builtins__.pyi)"
 }
