@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Marketplace page presents Siren as the Python toolkit it has become, not only print-debugging, and links the new GitHub forms for bugs and ideas.
+
 ## 1.5.2
 
 - The demo GIF shows on the Marketplace page (its link was missing the extension's folder).

@@ -5,8 +5,8 @@
 <h1 align="center">Siren</h1>
 
 <p align="center">
-  Debug com print em Python, sem a faxina depois.<br>
-  Uma extensão do VS Code: escreva <code>siren(x)</code>, rode o código e veja o valor no fim da linha. Remova todas as chamadas com um clique.
+  Seu kit de Python do dia a dia no VS Code.<br>
+  Veja valores direto no editor sem <code>print()</code> e limpe com um clique; organize imports, verifique o código e o <code>.env</code>, reutilize snippets e teste APIs. Python 2.7 e 3.
 </p>
 
 <p align="center">

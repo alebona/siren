@@ -1,10 +1,10 @@
 # Siren for VS Code
 
-Print-debugging for Python, without the cleanup. Write `siren(x)`, run your code, and see the value at the end of that line in the editor. When you're done, remove every call in one click.
+Your everyday Python toolkit for VS Code. See what your code does without `print()`: write `siren(x)`, run it, and the value shows at the end of that line; remove every call in one click when you're done. Then organize imports the PEP 8 way, catch leftover breakpoints and unused code, keep `.env` in sync, reuse snippets and test APIs, all without leaving the editor.
 
 ![Insert siren(), run the file, see the values inline, remove every call](media/demo.gif)
 
-Nothing to `pip install`: the extension carries its own runtime and makes `siren` available to any Python program you start from a VS Code terminal or the Python debugger. Works on Python 2.7 and 3, in plain scripts, Django, Flask, FastAPI and Jupyter.
+Nothing to `pip install`: the extension carries its own runtime and makes `siren` available to any Python program you start from a VS Code terminal or the Python debugger. Works on **Python 2.7 and 3**, in plain scripts, Django, Flask, FastAPI and Jupyter, and the interface speaks English, Português and Español.
 
 ## Quick start
 
@@ -19,8 +19,6 @@ Nothing to `pip install`: the extension carries its own runtime and makes `siren
 | **Clean up** | Remove every call in one click, notebooks included, never breaking a block |
 | **Code** | Organize imports (PEP 8, Python 2.7 too), code quality, `.env` drift, templates |
 | **Tools** | Snippets with fill-in fields, an HTTP client, AI assistant setup |
-
-The interface follows VS Code's display language: English, Português (Brasil) and Español.
 
 ## Django
 

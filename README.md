@@ -5,8 +5,8 @@
 <h1 align="center">Siren</h1>
 
 <p align="center">
-  Print-debugging for Python, without the cleanup.<br>
-  A VS Code extension: write <code>siren(x)</code>, run your code, see the value at the end of the line. Remove every call in one click.
+  Your everyday Python toolkit for VS Code.<br>
+  See values inline without <code>print()</code> and clean up in one click; organize imports, check code and <code>.env</code>, reuse snippets and test APIs. Python 2.7 and 3.
 </p>
 
 <p align="center">
