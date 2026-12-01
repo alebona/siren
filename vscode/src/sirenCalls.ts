@@ -9,13 +9,14 @@ const IMPORT_RE = /^\s*from\s+siren\s+import\s+siren\b/m;
 /** 0-based line numbers that contain a siren call or @siren.* decorator. */
 export function findSirenLines(text: string): number[] {
   const result: number[] = [];
-  const lines = text.split(/\r?\n/);
+  // Strings (docstrings included) and comments can mention siren(x) without
+  // calling it, so they're blanked out first.
+  const lines = maskStringsAndComments(text).split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (/^\s*#/.test(line) || DEF_RE.test(line)) {
+    const code = lines[i];
+    if (DEF_RE.test(code)) {
       continue;
     }
-    const code = stripTrailingComment(line);
     if (CALL_RE.test(code) || DECORATOR_RE.test(code)) {
       result.push(i);
     }
@@ -23,23 +24,51 @@ export function findSirenLines(text: string): number[] {
   return result;
 }
 
-function stripTrailingComment(line: string): string {
-  let quote: string | null = null;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (quote) {
-      if (ch === "\\") {
-        i++;
-      } else if (ch === quote) {
-        quote = null;
+/**
+ * `text` with the contents of every string literal and comment replaced by
+ * spaces, keeping line breaks (and so line numbers). Handles '...', "...",
+ * triple-quoted strings across lines, prefixes like r/b/u/f, and escapes.
+ */
+export function maskStringsAndComments(text: string): string {
+  const out = text.split("");
+  const blank = (from: number, to: number) => {
+    for (let k = from; k < to; k++) {
+      if (out[k] !== "\n" && out[k] !== "\r") {
+        out[k] = " ";
       }
+    }
+  };
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === "#") {
+      const end = text.indexOf("\n", i);
+      const stop = end === -1 ? text.length : end;
+      blank(i, stop);
+      i = stop;
     } else if (ch === "'" || ch === '"') {
-      quote = ch;
-    } else if (ch === "#") {
-      return line.slice(0, i);
+      const triple = text.startsWith(ch.repeat(3), i);
+      const quote = triple ? ch.repeat(3) : ch;
+      let j = i + quote.length;
+      while (j < text.length) {
+        if (text[j] === "\\") {
+          j += 2; // an escaped quote or line break doesn't end the string
+        } else if (text.startsWith(quote, j)) {
+          j += quote.length;
+          break;
+        } else if (!triple && text[j] === "\n") {
+          break; // unterminated: stop at the end of the line
+        } else {
+          j++;
+        }
+      }
+      blank(i, Math.min(j, text.length));
+      i = j;
+    } else {
+      i++;
     }
   }
-  return line;
+  return out.join("");
 }
 
 export function hasSirenImport(text: string): boolean {
@@ -85,7 +114,8 @@ export function importInsertLine(text: string): number {
 /** Indentation for a new `siren(...)` line placed after `line`. */
 export function indentAfter(line: string, indentUnit: string): string {
   const indent = /^\s*/.exec(line)![0];
-  return stripTrailingComment(line).trimEnd().endsWith(":") ? indent + indentUnit : indent;
+  // Masking keeps a ":" inside a string or comment from counting.
+  return maskStringsAndComments(line).trimEnd().endsWith(":") ? indent + indentUnit : indent;
 }
 
 /** One-line, length-limited rendering of a value for end-of-line display. */

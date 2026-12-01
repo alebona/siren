@@ -51,5 +51,6 @@
   "config.imports.organizeOnSave": "Organize a Python file's imports (PEP 8 groups, sorted) every time you save it. Or use \"editor.codeActionsOnSave\": {\"source.organizeImports.siren\": \"explicit\"}.",
   "config.imports.lineLength": "Longest line for an import before it's wrapped in parentheses. PEP 8 says 79; Black uses 88.",
   "config.django.runserverArgs": "Arguments after manage.py for Run Django Server, e.g. [\"runserver\", \"0.0.0.0:8000\", \"--settings=myproject.settings.dev\"].",
-  "config.envCheck.enabled": "Compare .env with .env.example at the root of each workspace folder and mark keys missing from either one."
+  "config.envCheck.enabled": "Compare .env with .env.example at the root of each workspace folder and mark keys missing from either one.",
+  "command.declareBuiltin": "Declare siren() for Pylance (__builtins__.pyi)"
 }

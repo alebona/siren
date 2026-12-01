@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as vscode from "vscode";
+import { pythonEditor } from "./editors";
 import { callBridge } from "./python";
 import { Runtime } from "./runtime";
 
@@ -65,8 +66,8 @@ export class QualityChecker implements vscode.Disposable {
 
   /** Check the active Python file now and say what was found. */
   async checkActiveFile(): Promise<void> {
-    const doc = vscode.window.activeTextEditor?.document;
-    if (!doc || doc.languageId !== "python" || doc.isUntitled) {
+    const doc = pythonEditor()?.document;
+    if (!doc || doc.isUntitled) {
       vscode.window.showInformationMessage(vscode.l10n.t("Siren: open a saved Python file to check it."));
       return;
     }

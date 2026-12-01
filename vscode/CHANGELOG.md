@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1
+
+- **Values stay visible next to GitLens.** On the line with the cursor, GitLens's blame used to push the `siren()` value off the right edge of the editor; the value now comes first.
+- **No more red squiggle on `siren()` without an import.** When Pylance flags `"siren" is not defined`, Siren offers (once, or as a quick fix with `Ctrl+.`) to add a `__builtins__.pyi` to the project that declares it, the way Pylance and Pyright expect extra builtins to be declared. Also available as `Siren: Declare siren() for Pylance`.
+- **`siren(` inside strings and docstrings no longer counts as a call** in the status bar count, the highlight and the Calls list. Removing calls already ignored them.
+- **Commands work when another panel has focus.** Run current file, Remove from this file, Organize imports and Check this file used to say "open a Python file" when the last click was in a chat, terminal or other non-editor panel; they now use the Python file you were in.
+- **Organize imports says what happened.** When the imports are already in order you get a message instead of a brief status bar note. When code comes before the imports, it tells you which line, instead of doing nothing silently. `__author__ = ...`-style lines between the docstring and the imports are fine and stay in place.
+
 ## 1.5.0
 
 - **Set up for AI assistants** (Actions panel, or `Siren: Set Up for AI Assistants`): Claude Code, Cursor, Copilot and other agents learn to check code with `siren()` instead of guessing, read what it captured, and remove every call before they finish. It adds a short section to `CLAUDE.md`, `AGENTS.md`, `.cursorrules` or `.github/copilot-instructions.md` (your pick; running it again updates the section instead of adding another) and enables Siren for the project's Python, so the code the assistant runs reports to your editor too.

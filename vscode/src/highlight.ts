@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { pythonEditor } from "./editors";
 import { findSirenLines } from "./sirenCalls";
 import { WorkspaceCalls } from "./workspaceCalls";
 
@@ -47,9 +48,8 @@ export class CallHighlighter implements vscode.Disposable {
       editor.setDecorations(this.decoration, ranges);
     }
 
-    const active = vscode.window.activeTextEditor;
-    const here =
-      on && active?.document.languageId === "python" ? findSirenLines(active.document.getText()).length : 0;
+    const active = pythonEditor();
+    const here = on && active ? findSirenLines(active.document.getText()).length : 0;
     const total = on ? Math.max(this.workspace.total(), here) : 0;
     const plural = (n: number) => (n === 1 ? vscode.l10n.t("{0} siren() call", n) : vscode.l10n.t("{0} siren() calls", n));
     // Click opens a menu: remove from this file, from the whole workspace, or list them.

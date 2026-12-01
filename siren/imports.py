@@ -232,6 +232,19 @@ def _render(imp, line_length):
     return lines
 
 
+def _is_dunder_assignment(stmt_tokens):
+    """`__name__ = <value>` at the top level, e.g. __author__ or __version__."""
+    toks = [t for t in stmt_tokens if t[0] not in _SKIP + (tokenize.NEWLINE, tokenize.COMMENT)]
+    return (
+        len(toks) >= 3
+        and toks[0][0] == tokenize.NAME
+        and toks[0][2][1] == 0
+        and toks[0][1].startswith("__")
+        and toks[0][1].endswith("__")
+        and toks[1][1] == "="
+    )
+
+
 def organize(source, roots=(), line_length=79):
     """
     Return (new_source, reason). new_source is `source` unchanged when the
@@ -257,8 +270,18 @@ def organize(source, roots=(), line_length=79):
         [t for t in statements[0][2] if t[0] not in _SKIP + (tokenize.NEWLINE,)]
     ) == 1:
         index = 1
+    # Module dunders (__author__ = ..., __version__ = ...) may sit between the
+    # docstring and the imports, as PEP 8 shows; they stay where they are.
+    while index < len(statements) and _is_dunder_assignment(statements[index][2]):
+        index += 1
     if index >= len(statements) or not is_import(statements[index]):
-        return source, None  # no import block at the top
+        later = [s for s in statements[index:] if is_import(s)]
+        if not later:
+            return source, None  # no imports at all: nothing to do
+        return source, (
+            "the imports don't start the file: line %d comes before the first one, at line %d. "
+            "PEP 8 puts imports right after the module docstring" % (statements[index][0], later[0][0])
+        )
     block = []
     while index < len(statements) and is_import(statements[index]):
         block.append(statements[index])
