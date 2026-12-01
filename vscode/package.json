@@ -25,15 +25,37 @@
   "categories": [
     "Debuggers",
     "Linters",
+    "Formatters",
     "Snippets",
-    "Other"
+    "Notebooks",
+    "Data Science",
+    "AI"
   ],
   "keywords": [
     "python",
     "debug",
     "print",
+    "print debugging",
     "inline values",
-    "dotenv"
+    "logging",
+    "django",
+    "flask",
+    "fastapi",
+    "python 2.7",
+    "jupyter",
+    "pandas",
+    "dataframe",
+    "numpy",
+    "isort",
+    "organize imports",
+    "pep8",
+    "dotenv",
+    "http client",
+    "claude code",
+    "cursor",
+    "copilot",
+    "português",
+    "español"
   ],
   "activationEvents": [
     "onStartupFinished",

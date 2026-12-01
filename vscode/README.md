@@ -2,7 +2,25 @@
 
 Print-debugging for Python, without the cleanup. Write `siren(x)`, run your code, and see the value at the end of that line in the editor. When you're done, remove every call in one click.
 
-Nothing to `pip install`: the extension carries its own runtime and makes `siren` available to any Python program you start from a VS Code terminal or the Python debugger.
+![Insert siren(), run the file, see the values inline, remove every call](media/demo.gif)
+
+Nothing to `pip install`: the extension carries its own runtime and makes `siren` available to any Python program you start from a VS Code terminal or the Python debugger. Works on Python 2.7 and 3, in plain scripts, Django, Flask, FastAPI and Jupyter.
+
+## Quick start
+
+1. Open a Python file, put the cursor on a variable and press `Ctrl+Alt+S` (`Cmd+Alt+S` on macOS). Siren adds `siren(variable)`.
+2. Run the file from a new VS Code terminal (or **Run current file** in the Siren sidebar, or `F5`).
+3. The value shows at the end of the line. Hover for the last five.
+4. Done? Click the 🧜 count in the status bar and remove every call, from this file or the whole project.
+
+| | |
+| --- | --- |
+| **Debug** | Values inline, `@siren.trace`, `siren.diff`, readable DataFrames and arrays |
+| **Clean up** | Remove every call in one click, notebooks included, never breaking a block |
+| **Code** | Organize imports (PEP 8, Python 2.7 too), code quality, `.env` drift, templates |
+| **Tools** | Snippets with fill-in fields, an HTTP client, AI assistant setup |
+
+The interface follows VS Code's display language: English, Português (Brasil) and Español.
 
 ## Django
 
@@ -114,6 +132,9 @@ Machines that don't have the extension (CI, production) never get the runtime, s
 | `siren.addImport` | `true` | Add `from siren import siren` when inserting a call. |
 | `siren.quality.enabled` | `true` | Check Python files on open and save. |
 | `siren.quality.complexityThreshold` | `10` | Flag functions above this cyclomatic complexity. |
+| `siren.imports.organizeOnSave` | `false` | Organize imports every time a Python file is saved. |
+| `siren.imports.lineLength` | `79` | Longest import line before it's wrapped in parentheses (Black uses 88). |
+| `siren.django.runserverArgs` | `["runserver"]` | Arguments after `manage.py` for **Run Django server**. |
 | `siren.envCheck.enabled` | `true` | Compare `.env` with `.env.example`. |
 | `siren.pythonPath` | `""` | Interpreter for Siren's checks and tools. Empty uses the Python extension's selected interpreter, then `python`. |
 
