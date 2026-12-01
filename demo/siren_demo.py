@@ -1,6 +1,3 @@
-"""Script for the Marketplace GIF. Starts with no siren() calls: add them while recording."""
-
-
 def load_orders():
     return [
         {"id": 1, "customer": "Ana", "total": 120.0, "paid": True},
@@ -16,8 +13,10 @@ def apply_discount(total, percent):
 orders = load_orders()
 paid = [o for o in orders if o["paid"]]
 revenue = sum(o["total"] for o in paid)
+siren(revenue)
 
 for order in orders:
     final = apply_discount(order["total"], 10)
+    siren(final)
 
 print("done")
