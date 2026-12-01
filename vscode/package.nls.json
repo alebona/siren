@@ -1,5 +1,5 @@
 {
-  "description": "Print-debugging for Python without the cleanup: siren(x) values inline in the editor, one-click removal, code checks, snippets and an HTTP client.",
+  "description": "Your everyday Python toolkit: see values inline without print(), clean up in one click, organize imports, check code and .env, reuse snippets and test APIs. Python 2.7 and 3.",
   "command.insert": "Insert siren() for Selection",
   "command.cleanFile": "Remove siren() Calls from This File",
   "command.cleanWorkspace": "Remove siren() Calls from Workspace",

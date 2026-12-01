@@ -1,5 +1,5 @@
 {
-  "description": "Debug com print para Python sem a faxina depois: valores do siren(x) direto no editor, remoção com um clique, verificação de código, snippets e um cliente HTTP.",
+  "description": "Seu kit de Python do dia a dia: veja valores sem print(), limpe com um clique, organize imports, verifique o código e o .env, reutilize snippets e teste APIs. Python 2.7 e 3.",
   "command.insert": "Inserir siren() na Seleção",
   "command.cleanFile": "Remover Chamadas siren() Deste Arquivo",
   "command.cleanWorkspace": "Remover Chamadas siren() do Workspace",

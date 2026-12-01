@@ -1,5 +1,5 @@
 {
-  "description": "Depuración con print para Python sin la limpieza: valores de siren(x) en el editor, eliminación con un clic, revisión de código, snippets y un cliente HTTP.",
+  "description": "Tu kit de Python para el día a día: mira valores sin print(), limpia con un clic, organiza imports, revisa el código y el .env, reutiliza snippets y prueba APIs. Python 2.7 y 3.",
   "command.insert": "Insertar siren() en la Selección",
   "command.cleanFile": "Quitar Llamadas siren() de Este Archivo",
   "command.cleanWorkspace": "Quitar Llamadas siren() del Workspace",
