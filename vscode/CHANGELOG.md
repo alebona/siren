@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- The demo GIF shows on the Marketplace page (its link was missing the extension's folder).
+
 ## 1.5.1
 
 - **Values stay visible next to GitLens.** On the line with the cursor, GitLens's blame used to push the `siren()` value off the right edge of the editor; the value now comes first.
