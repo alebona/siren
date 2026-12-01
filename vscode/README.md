@@ -142,6 +142,10 @@ Machines that don't have the extension (CI, production) never get the runtime, s
 
 Pylance doesn't know that Siren adds `siren` as a builtin when your code runs, so it underlines calls made without an import. When that happens Siren offers to add a `__builtins__.pyi` to the project root (also a quick fix with `Ctrl+.`, or **Siren: Declare siren() for Pylance**), which is how Pylance and Pyright learn about extra builtins.
 
+## Found a bug? Have an idea?
+
+Open an [issue on GitHub](https://github.com/alebona/siren/issues/new/choose): there's a short form for each. English, Português or Español are all fine.
+
 ## Requirements
 
 Python 2.7 or 3.6+ on your machine. The [Python extension](https://marketplace.visualstudio.com/items?itemName=ms-python.python) is optional; when it's installed, Siren uses the interpreter you selected there.

@@ -150,6 +150,10 @@ Atualize o `version` em `vscode/package.json` e adicione uma entrada em `vscode/
 
 O Siren começou como o pacote `siren-debug` no PyPI, com os comandos de terminal `siren-*`. Esse pacote está sendo aposentado em favor da extensão, que inclui tudo o que ele fazia. A última versão continua instalável para quem ainda depende dela.
 
+## Achou um bug? Tem uma ideia?
+
+Abra uma [issue](https://github.com/alebona/siren/issues/new/choose): tem um formulário curto para bugs e outro para ideias. Pode escrever em português, inglês ou espanhol. Não cole código privado; algumas linhas que mostrem o mesmo problema bastam.
+
 ## Licença
 
 [MIT](LICENSE)
