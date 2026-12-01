@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Siren on the VS Code Marketplace
+    url: https://marketplace.visualstudio.com/items?itemName=alebona.siren
+    about: Documentation, settings and the changelog.

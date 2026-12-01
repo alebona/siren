@@ -1,0 +1,120 @@
+name: Bug report
+description: Something in Siren doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this! English, Português or Español are all fine.
+
+        **Please don't paste private or company code.** A few lines that show the same problem (with names changed) are enough, or just describe what the code does.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I clicked "Remove from this file" and expected the siren() calls to go, but nothing changed and no message appeared.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: As short as possible. A small code sample that shows the problem helps a lot.
+      placeholder: |
+        1. Open a file with `siren(x)` inside a loop
+        2. Run it with "Run current file"
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Which part of Siren?
+      options:
+        - Inline values (siren() results at the end of the line)
+        - Insert siren() (Ctrl+Alt+S)
+        - Removing calls (this file / whole workspace)
+        - Run current file / Run Django server
+        - Enable everywhere
+        - AI assistants setup / python -m siren.values
+        - Organize imports
+        - Code quality checks
+        - .env check
+        - Snippets
+        - HTTP requests
+        - Templates
+        - Translations (Português / Español)
+        - Something else
+    validations:
+      required: true
+
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Where does the code run?
+      options:
+        - Plain script
+        - Django
+        - Flask
+        - FastAPI
+        - Jupyter notebook
+        - Tests (pytest / unittest)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: Run `python --version` in the project's terminal.
+      placeholder: "3.12.4 or 2.7.18"
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Siren and VS Code versions
+      description: Siren's version is on its page in the Extensions view; VS Code's in Help > About.
+      placeholder: "Siren 1.5.2, VS Code 1.96"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - WSL / remote / container
+    validations:
+      required: true
+
+  - type: dropdown
+    id: editor
+    attributes:
+      label: Editor
+      options:
+        - VS Code
+        - Cursor
+        - Windsurf
+        - VSCodium
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Siren output (optional)
+      description: View > Output, then pick "Siren" in the list on the right. Paste anything that looks like an error.
+      render: text

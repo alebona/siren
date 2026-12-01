@@ -1,0 +1,29 @@
+name: Idea or suggestion
+description: Something Siren could do, or do better.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, small ones too. English, Português or Español are all fine.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation, more than the solution. "When I debug a Django view I have to..." helps more than "add a button".
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How you imagine it working, if you have something in mind.
+
+  - type: input
+    id: context
+    attributes:
+      label: Your setup (optional)
+      placeholder: "Django 4.2 on Python 3.11, Windows"
