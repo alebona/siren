@@ -58,7 +58,12 @@ jobs:
         xvfb-run -a npm run test:integration
 
     - name: Package
-      run: npx vsce package -o siren.vsix
+      # The extension lives in vscode/, so relative links in its README need
+      # that folder in their GitHub URLs (vsce would leave it out).
+      run: >-
+        npx vsce package -o siren.vsix
+        --baseContentUrl https://github.com/alebona/siren/blob/HEAD/vscode
+        --baseImagesUrl https://github.com/alebona/siren/raw/HEAD/vscode
 
     - name: Publish to the VS Code Marketplace (Trusted Publishing)
       if: ${{ github.event_name == 'push' }}
