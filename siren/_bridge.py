@@ -55,7 +55,13 @@ def op_organize_imports(args):
     """Organize the imports of an editor's text (unsaved edits included)."""
     from . import imports
     roots = imports.source_roots(args.get("path"), args.get("workspace"))
-    text, reason = imports.organize(args["text"], roots, int(args.get("line_length", 79)))
+    text, reason = imports.organize(
+        args["text"],
+        roots,
+        int(args.get("line_length", 79)),
+        headings=args.get("headings"),
+        strip_headings=args.get("strip_headings", ()),
+    )
     return {"text": text, "changed": text != args["text"], "reason": reason}
 
 

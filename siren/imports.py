@@ -17,11 +17,22 @@ syntax elsewhere in the file is fine):
 
 Within a group, `import x` lines come first, then `from x import ...`, each
 sorted alphabetically; names are ordered CONSTANTS, Classes, functions.
-`import a, b` is split; `from x import a` and `from x import b` are merged;
+`import a, b` is split; `from x import a` and `from x import b` are merged,
+while `from x import a as b` keeps a line of its own (isort's default);
 long lines are wrapped in parentheses.
 
-Only the first block of top-level imports is touched: imports inside
-functions or under try/except stay where they are, and nothing is removed.
+The block of top-level imports at the top of the file is organized. A
+try/except (or if/else) that only imports, like the classic
+
+    try:
+        from django.utils.translation import ugettext as _
+    except ImportError:
+        from django.utils.translation import gettext as _
+
+is part of the block: it moves as a unit, kept exactly as written, sorted by
+its first import. The block ends at the first other statement; imports inside
+functions stay where they are, and nothing is removed. Optionally a comment
+heads each group (`# Standard library`, ...).
 When the block has something this can't rewrite safely (a comment inside
 parentheses, `;`, an `isort: skip`), the file is left as it is and the
 reason is returned.
@@ -46,6 +57,60 @@ _SKIP = (tokenize.NL, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT)
 
 class Skip(Exception):
     """The import block has something this can't rewrite safely."""
+
+
+SECTION_NAMES = {
+    "future": FUTURE,
+    "stdlib": STDLIB_SECTION,
+    "third_party": THIRD_PARTY,
+    "first_party": FIRST_PARTY,
+    "relative": RELATIVE,
+}
+
+
+class _Guarded(object):
+    """A try/except or if/else that only imports, moved as written."""
+
+    guarded = True
+
+    def __init__(self, lines, first_import, comments_above):
+        self.lines = lines                    # the block's lines, as written
+        self.kind = first_import.kind
+        self.module = first_import.module
+        self.names = first_import.names
+        self.comments_above = comments_above
+        self.trailing = None
+
+
+def _first_word(stmt):
+    tok = stmt[2][0]
+    return (tok[1] if tok[0] == tokenize.NAME else None), tok[2][1]
+
+
+def _guarded_block(statements, index):
+    """
+    If statements[index] starts a top-level try/if whose bodies only import
+    (or pass), return (index after it, its import statements); else None.
+    """
+    word, col = _first_word(statements[index])
+    if col != 0 or word not in ("try", "if"):
+        return None
+    continuations = ("except", "else", "finally") if word == "try" else ("elif", "else")
+    imports = []
+    j = index + 1
+    while j < len(statements):
+        w, c = _first_word(statements[j])
+        if c == 0:
+            if w in continuations:
+                j += 1
+                continue
+            break
+        if w in ("import", "from"):
+            imports.append(statements[j])
+        elif w != "pass":
+            return None
+        j += 1
+    return (j, imports) if imports else None
 
 
 class _Import(object):
@@ -245,11 +310,16 @@ def _is_dunder_assignment(stmt_tokens):
     )
 
 
-def organize(source, roots=(), line_length=79):
+def organize(source, roots=(), line_length=79, headings=None, strip_headings=()):
     """
     Return (new_source, reason). new_source is `source` unchanged when the
     imports are already in order, or when reason (a short sentence) says
     why the file was left alone.
+
+    headings: {"stdlib": "Standard library", ...} (keys from SECTION_NAMES)
+    puts `# <text>` above each group. strip_headings: other heading texts
+    (other languages) to drop when found, so switching language doesn't
+    leave the old ones behind.
     """
     newline = "\r\n" if "\r\n" in source else "\n"
     lines = source.splitlines(True)
@@ -282,29 +352,52 @@ def organize(source, roots=(), line_length=79):
             "the imports don't start the file: line %d comes before the first one, at line %d. "
             "PEP 8 puts imports right after the module docstring" % (statements[index][0], later[0][0])
         )
-    block = []
-    while index < len(statements) and is_import(statements[index]):
-        block.append(statements[index])
-        index += 1
+    # The block: imports, and try/if blocks that only import, until anything else.
+    block = []  # (first_row, last_row, stmt_tokens, inner import statements or None)
+    while index < len(statements):
+        stmt = statements[index]
+        if is_import(stmt):
+            block.append((stmt[0], stmt[1], stmt[2], None))
+            index += 1
+            continue
+        guarded = _guarded_block(statements, index)
+        if guarded is None:
+            break
+        end, inner = guarded
+        block.append((stmt[0], statements[end - 1][1], None, inner))
+        index = end
 
     text_of = lambda row: lines[row - 1].rstrip("\r\n")
     if any("isort:skip" in text_of(r).replace(" ", "") or "isort:off" in text_of(r).replace(" ", "")
-           for first, last, _ in block for r in range(first, last + 1)):
+           for first, last, _, _ in block for r in range(first, last + 1)):
         return source, "an isort: skip / isort: off marker"
 
+    headings = dict((SECTION_NAMES[k], v) for k, v in (headings or {}).items() if k in SECTION_NAMES)
+    known_headings = set(u"# " + h for h in list(strip_headings) + list(headings.values()))
+
     # Comment lines between imports belong to the import below them and move
-    # with it; the ones above the first import stay where they are.
+    # with it; the ones above the first import stay where they are (except
+    # group headings, which are rewritten).
     imports = []
     try:
         previous_end = block[0][0] - 1
-        for first, last, stmt_tokens in block:
+        for first, last, stmt_tokens, inner in block:
             above = [text_of(r) for r in range(previous_end + 1, first) if r in comment_rows]
-            imports.extend(_parse(stmt_tokens, above))
+            if headings:
+                above = [c for c in above if c.strip() not in known_headings]
+            if inner is None:
+                imports.extend(_parse(stmt_tokens, above))
+            else:
+                first_import = _parse(inner[0][2], [])[0]
+                imports.append(_Guarded([text_of(r) for r in range(first, last + 1)], first_import, above))
             previous_end = last
     except Skip as e:
         return source, str(e)
     block_first = block[0][0]
     block_last = block[-1][1]
+    if headings:
+        while block_first > 1 and text_of(block_first - 1).strip() in known_headings:
+            block_first -= 1
 
     stdlib = _stdlib()
     local = _local_names(roots)
@@ -312,14 +405,20 @@ def organize(source, roots=(), line_length=79):
     for imp in imports:
         sections.setdefault(_section(imp.module, stdlib, local), []).append(imp)
 
+    def order(imp):
+        return (_module_key(imp.module), _name_key(imp.names[0]) if imp.names else ())
+
     rendered = []
     for section in sorted(sections):
         items = _merge(sections[section])
-        plain = sorted((i for i in items if i.kind == "import"), key=lambda i: _module_key(i.module))
-        froms = sorted((i for i in items if i.kind == "from"), key=lambda i: _module_key(i.module))
-        group = []
+        plain = sorted((i for i in items if i.kind == "import"), key=order)
+        froms = sorted((i for i in items if i.kind == "from"), key=order)
+        group = [u"# " + headings[section]] if section in headings else []
         for imp in plain + froms:
-            group.extend(_render(imp, line_length))
+            if getattr(imp, "guarded", False):
+                group.extend(list(imp.comments_above) + imp.lines)
+            else:
+                group.extend(_render(imp, line_length))
         rendered.append(group)
 
     out_lines = []
@@ -336,11 +435,39 @@ def organize(source, roots=(), line_length=79):
 
 
 def _merge(items):
-    """Merge `from x import a` + `from x import b`, drop exact duplicates."""
+    """
+    Merge `from x import a` + `from x import b`, drop exact duplicates. Names
+    imported with `as` get a line of their own, as isort does by default.
+    """
+    split = []
+    for imp in items:
+        aliased = [n for n in getattr(imp, "names", []) if n[1]]
+        if getattr(imp, "guarded", False) or imp.kind != "from" or not aliased or len(imp.names) == 1:
+            split.append(imp)
+            continue
+        plain = [n for n in imp.names if not n[1]]
+        parts = ([plain] if plain else []) + [[n] for n in aliased]
+        for k, names in enumerate(parts):
+            split.append(_Import(
+                "from", imp.module, names,
+                imp.comments_above if k == 0 else [],
+                imp.trailing if k == len(parts) - 1 else None,
+            ))
     merged = []
     by_module = {}
     seen_plain = set()
-    for imp in items:
+    seen_alias = set()
+    for imp in split:
+        if getattr(imp, "guarded", False):
+            merged.append(imp)
+            continue
+        if imp.kind == "from" and imp.names[0][1]:
+            key = (imp.module, tuple(imp.names))
+            if key in seen_alias and not imp.comments_above and not imp.trailing:
+                continue
+            seen_alias.add(key)
+            merged.append(imp)
+            continue
         if imp.kind == "import":
             key = (imp.module, imp.names[0][1])
             if key in seen_plain and not imp.comments_above and not imp.trailing:
@@ -359,7 +486,7 @@ def _merge(items):
             by_module[imp.module] = imp
         merged.append(imp)
     for imp in merged:
-        if imp.kind == "from":
+        if imp.kind == "from" and not getattr(imp, "guarded", False):
             imp.names = sorted(set(imp.names), key=_name_key)
     return merged
 

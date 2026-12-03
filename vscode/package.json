@@ -532,6 +532,11 @@
           "minimum": 40,
           "description": "%config.imports.lineLength%"
         },
+        "siren.imports.sectionComments": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.imports.sectionComments%"
+        },
         "siren.django.runserverArgs": {
           "type": "array",
           "items": { "type": "string" },

@@ -1,5 +1,5 @@
 {
-  "description": "Tu kit de Python para el día a día: mira valores sin print(), limpia con un clic, organiza imports, revisa el código y el .env, reutiliza snippets y prueba APIs. Python 2.7 y 3.",
+  "description": "Depuración de Python sin print(): escribe siren(x), mira el valor al final de la línea y quita todo con un clic. Python 2.7 y 3, Django, Jupyter. Y más: imports, snippets y otros.",
   "command.insert": "Insertar siren() en la Selección",
   "command.cleanFile": "Quitar Llamadas siren() de Este Archivo",
   "command.cleanWorkspace": "Quitar Llamadas siren() del Workspace",
@@ -52,5 +52,6 @@
   "config.imports.lineLength": "Longitud máxima de la línea de un import antes de partirla entre paréntesis. PEP 8 dice 79; Black usa 88.",
   "config.django.runserverArgs": "Argumentos después de manage.py para Ejecutar Servidor Django, p. ej. [\"runserver\", \"0.0.0.0:8000\", \"--settings=myproject.settings.dev\"].",
   "config.envCheck.enabled": "Compara .env con .env.example en la raíz de cada carpeta del workspace y marca las claves que faltan en alguno de los dos.",
-  "command.declareBuiltin": "Declarar siren() para Pylance (__builtins__.pyi)"
+  "command.declareBuiltin": "Declarar siren() para Pylance (__builtins__.pyi)",
+  "config.imports.sectionComments": "Pone un comentario encima de cada grupo al organizar los imports (# Biblioteca estándar, # Terceros, # Proyecto), en el idioma de VS Code."
 }
