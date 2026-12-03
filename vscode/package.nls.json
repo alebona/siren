@@ -1,5 +1,5 @@
 {
-  "description": "Your everyday Python toolkit: see values inline without print(), clean up in one click, organize imports, check code and .env, reuse snippets and test APIs. Python 2.7 and 3.",
+  "description": "Inline Python debugging without print(): write siren(x), see the value at the end of the line, remove every call in one click. Python 2.7 and 3, Django, Jupyter. Plus imports, snippets and more.",
   "command.insert": "Insert siren() for Selection",
   "command.cleanFile": "Remove siren() Calls from This File",
   "command.cleanWorkspace": "Remove siren() Calls from Workspace",
@@ -52,5 +52,6 @@
   "config.imports.lineLength": "Longest line for an import before it's wrapped in parentheses. PEP 8 says 79; Black uses 88.",
   "config.django.runserverArgs": "Arguments after manage.py for Run Django Server, e.g. [\"runserver\", \"0.0.0.0:8000\", \"--settings=myproject.settings.dev\"].",
   "config.envCheck.enabled": "Compare .env with .env.example at the root of each workspace folder and mark keys missing from either one.",
-  "command.declareBuiltin": "Declare siren() for Pylance (__builtins__.pyi)"
+  "command.declareBuiltin": "Declare siren() for Pylance (__builtins__.pyi)",
+  "config.imports.sectionComments": "Put a comment above each import group when organizing imports (# Standard library, # Third party, # This project), in VS Code's display language."
 }

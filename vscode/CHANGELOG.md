@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Organize imports handles `try`/`except` imports.** A `try`/`except` (or `if`/`else`) that only imports, like the `ugettext`/`gettext` fallback in Django projects, is now part of the import block: it moves as a unit, kept exactly as written, into the group of its first import. Organizing used to stop at it, leaving every import below untouched.
+- `from x import a as b` keeps a line of its own, as isort does, instead of being merged with `from x import c`.
+- New `siren.imports.sectionComments`: a comment over each import group (`# Standard library`, `# Third party`, `# This project`), in VS Code's language. Off by default.
+- The Marketplace page leads with what Siren is best at again, inline debugging without `print()`, with the other tools grouped as bonus tools.
+
 ## 1.5.3
 
 - The Marketplace page presents Siren as the Python toolkit it has become, not only print-debugging, and links the new GitHub forms for bugs and ideas.

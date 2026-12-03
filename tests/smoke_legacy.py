@@ -242,6 +242,59 @@ else:
         assert result["text"] == (u"# -*- coding: utf-8 -*-\nimport ConfigParser\nimport urllib2\n\nimport django\n\n"
                                   u"from loja import models\n\nprint \"preço\"\n"), result["text"]
 
+    @check("organize imports: try/except import block and section headings (bridge)")
+    def _():
+        os.makedirs(os.path.join(proj, "apps"))
+        write(os.path.join(proj, "apps", "__init__.py"), u"")
+        source = (
+            u"# -*- coding: utf-8 -*-\n"
+            u"from django.db.models import Q\n"
+            u"\n"
+            u"from apps.admcore import models as adm_models\n"
+            u"try:\n"
+            u"    from django.utils.translation import ugettext as _\n"
+            u"except:\n"
+            u"    # django 4.2.x import\n"
+            u"    from django.utils.translation import gettext as _\n"
+            u"from datetime import date, datetime\n"
+            u"from apps.financeiro.views.base import *\n"
+            u"\n"
+            u"import decimal\n"
+            u"from apps.admcore import utils\n"
+            u"import copy\n"
+            u"\n"
+            u"print \"preço\"\n"
+        )
+        headings = {"stdlib": u"Biblioteca padrão", "third_party": u"Terceiros", "first_party": u"Projeto"}
+        args = {"text": source, "path": os.path.join(proj, "y.py"), "workspace": proj, "headings": headings}
+        result = bridge("organize_imports", args, proj, env)
+        assert result["reason"] is None, result
+        expected = (
+            u"# -*- coding: utf-8 -*-\n"
+            u"# Biblioteca padrão\n"
+            u"import copy\n"
+            u"import decimal\n"
+            u"from datetime import date, datetime\n"
+            u"\n"
+            u"# Terceiros\n"
+            u"from django.db.models import Q\n"
+            u"try:\n"
+            u"    from django.utils.translation import ugettext as _\n"
+            u"except:\n"
+            u"    # django 4.2.x import\n"
+            u"    from django.utils.translation import gettext as _\n"
+            u"\n"
+            u"# Projeto\n"
+            u"from apps.admcore import models as adm_models\n"
+            u"from apps.admcore import utils\n"
+            u"from apps.financeiro.views.base import *\n"
+            u"\n"
+            u"print \"preço\"\n"
+        )
+        assert result["text"] == expected, result["text"]
+        args["text"] = result["text"]
+        assert bridge("organize_imports", args, proj, env)["changed"] is False
+
     @check("new file from template (bridge)")
     def _():
         created = bridge("scaffold", {"template": "class", "name": "Pedido", "path": proj}, proj, env)

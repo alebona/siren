@@ -17,6 +17,23 @@ export const ORGANIZE_KIND = vscode.CodeActionKind.SourceOrganizeImports.append(
  * Sort and group a Python file's imports the PEP 8 way (see siren/imports.py),
  * with the project's own interpreter, so Python 2.7 code works too.
  */
+/** Group headings in every language Siren speaks, so switching language replaces them. */
+const ALL_HEADINGS = [
+  "Standard library", "Third party", "This project", "Relative imports",
+  "Biblioteca padrão", "Terceiros", "Projeto", "Imports relativos",
+  "Biblioteca estándar", "Terceros", "Proyecto",
+];
+
+/** The headings for `siren.imports.sectionComments`, in the display language. */
+function sectionHeadings(): Record<string, string> {
+  return {
+    stdlib: vscode.l10n.t("Standard library"),
+    third_party: vscode.l10n.t("Third party"),
+    first_party: vscode.l10n.t("This project"),
+    relative: vscode.l10n.t("Relative imports"),
+  };
+}
+
 export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Disposable {
   private readonly disposables: vscode.Disposable[] = [];
 
@@ -46,7 +63,9 @@ export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Dispos
   }
 
   private organize(doc: vscode.TextDocument): Promise<Organized> {
-    const lineLength = vscode.workspace.getConfiguration("siren", doc.uri).get<number>("imports.lineLength", 79);
+    const config = vscode.workspace.getConfiguration("siren", doc.uri);
+    const lineLength = config.get<number>("imports.lineLength", 79);
+    const headings = config.get<boolean>("imports.sectionComments", false) ? sectionHeadings() : undefined;
     return callBridge<Organized>(
       this.runtime,
       "organize_imports",
@@ -55,6 +74,8 @@ export class ImportOrganizer implements vscode.CodeActionProvider, vscode.Dispos
         path: doc.uri.scheme === "file" ? doc.uri.fsPath : null,
         workspace: vscode.workspace.getWorkspaceFolder(doc.uri)?.uri.fsPath ?? null,
         line_length: lineLength,
+        headings,
+        strip_headings: headings ? ALL_HEADINGS : [],
       },
       doc.uri,
     );

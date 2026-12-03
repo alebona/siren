@@ -8,13 +8,13 @@ import unittest
 from siren import imports
 
 
-def organize(source, local=(), line_length=79):
+def organize(source, local=(), line_length=79, **options):
     root = tempfile.mkdtemp()
     try:
         for name in local:
             os.makedirs(os.path.join(root, name))
             open(os.path.join(root, name, "__init__.py"), "w").close()
-        result, reason = imports.organize(textwrap.dedent(source), [root], line_length)
+        result, reason = imports.organize(textwrap.dedent(source), [root], line_length, **options)
         return result, reason
     finally:
         shutil.rmtree(root, True)
@@ -84,8 +84,60 @@ class TestOrganizeImports(unittest.TestCase):
         self.assertEqual(result, "import os\nimport sys\nfrom os import path, sep\n")
 
     def test_names_ordered_constants_classes_functions(self):
-        result, _ = organize("from foo import bar, Baz, QUX, alpha as a\n")
-        self.assertEqual(result, "from foo import QUX, Baz, alpha as a, bar\n")
+        result, _ = organize("from foo import bar, Baz, QUX, alpha\n")
+        self.assertEqual(result, "from foo import QUX, Baz, alpha, bar\n")
+
+    def test_as_imports_keep_their_own_line(self):
+        result, _ = organize("from foo import bar, alpha as a\nfrom foo import baz\nfrom foo import alpha as a\n")
+        self.assertEqual(result, "from foo import alpha as a\nfrom foo import bar, baz\n")
+
+    def test_try_except_import_moves_as_a_unit(self):
+        result, reason = organize("""\
+            from django.db.models import Q
+            from shop import utils
+            try:
+                from django.utils.translation import ugettext as _
+            except:
+                # django 4.2.x import
+                from django.utils.translation import gettext as _
+            import decimal
+            import copy
+
+            class Foo(object):
+                pass
+        """, local=["shop"])
+        self.assertIsNone(reason)
+        self.assertEqual(result, textwrap.dedent("""\
+            import copy
+            import decimal
+
+            from django.db.models import Q
+            try:
+                from django.utils.translation import ugettext as _
+            except:
+                # django 4.2.x import
+                from django.utils.translation import gettext as _
+
+            from shop import utils
+
+            class Foo(object):
+                pass
+        """))
+
+    def test_try_with_other_code_ends_the_block(self):
+        source = "import sys\nimport os\ntry:\n    import json\nexcept ImportError:\n    json = None\nimport re\n"
+        result, reason = organize(source)
+        self.assertIsNone(reason)
+        self.assertEqual(result, "import os\nimport sys\ntry:\n    import json\nexcept ImportError:\n    json = None\nimport re\n")
+
+    def test_section_headings_written_once_and_replaced_across_languages(self):
+        headings = {"stdlib": "Standard library", "third_party": "Third party"}
+        result, _ = organize("import django\nimport os\n", headings=headings)
+        self.assertEqual(result, "# Standard library\nimport os\n\n# Third party\nimport django\n")
+        self.assertEqual(organize(result, headings=headings)[0], result)
+        pt = {"stdlib": u"Biblioteca padrão", "third_party": u"Terceiros"}
+        switched, _ = organize(result, headings=pt, strip_headings=["Standard library", "Third party"])
+        self.assertEqual(switched, u"# Biblioteca padrão\nimport os\n\n# Terceiros\nimport django\n")
 
     def test_wraps_long_from_imports(self):
         result, _ = organize(
@@ -139,8 +191,10 @@ class TestOrganizeImports(unittest.TestCase):
         """)
         result, reason = organize(source)
         self.assertIsNone(reason)
-        self.assertTrue(result.startswith("import os\nimport sys\n\ntry:\n"))
-        self.assertIn("except ImportError, e:", result)
+        # The try/except only imports, so it joins the block, sorted as "json".
+        self.assertTrue(result.startswith(
+            "try:\n    import json\nexcept ImportError, e:\n    import simplejson as json\nimport os\nimport sys\n\ndef f():\n"
+        ), result)
         self.assertIn('    print "ok"', result)
 
     def test_python2_stdlib_modules(self):
