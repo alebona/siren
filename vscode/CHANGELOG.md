@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.4
 
 - **Organize imports handles `try`/`except` imports.** A `try`/`except` (or `if`/`else`) that only imports, like the `ugettext`/`gettext` fallback in Django projects, is now part of the import block: it moves as a unit, kept exactly as written, into the group of its first import. Organizing used to stop at it, leaving every import below untouched.
 - `from x import a as b` keeps a line of its own, as isort does, instead of being merged with `from x import c`.
