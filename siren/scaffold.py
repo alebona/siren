@@ -8,12 +8,14 @@ Usage:
     siren-scaffold class Widget
     siren-scaffold dataclass Point
     siren-scaffold test Widget
+    siren-scaffold django-views Pedido
 """
 from __future__ import print_function
 
 import argparse
 import io
 import os
+import re
 import sys
 
 from ._cli import banner
@@ -95,6 +97,77 @@ if __name__ == "__main__":
 '''
 
 
+DJANGO_VIEWS_TEMPLATE = '''# -*- coding: utf-8 -*-
+"""Class-based views for {class_name}: list, detail, create, update, delete."""
+try:
+    from django.urls import reverse_lazy
+except ImportError:  # Django < 1.10
+    from django.core.urlresolvers import reverse_lazy
+from django.views import generic
+
+from .models import {class_name}
+
+
+class {class_name}ListView(generic.ListView):
+    model = {class_name}
+    ordering = ["-pk"]  # newest first; pagination needs a fixed order
+    paginate_by = 20
+
+
+class {class_name}DetailView(generic.DetailView):
+    model = {class_name}
+
+
+class {class_name}CreateView(generic.CreateView):
+    model = {class_name}
+    fields = "__all__"
+    success_url = reverse_lazy("{snake}_list")
+
+
+class {class_name}UpdateView(generic.UpdateView):
+    model = {class_name}
+    fields = "__all__"
+    success_url = reverse_lazy("{snake}_list")
+
+
+class {class_name}DeleteView(generic.DeleteView):
+    model = {class_name}
+    success_url = reverse_lazy("{snake}_list")
+
+
+# Templates these views render, in <app>/templates/<app>/:
+#   {model_name}_list.html, {model_name}_detail.html,
+#   {model_name}_form.html (create and update), {model_name}_confirm_delete.html
+#
+# Routes for urls.py. url() works up to Django 3.2; on 2.0+ re_path() takes
+# the same arguments, and on 4.0+ it's the one to use.
+#
+# from django.conf.urls import url
+#
+# from .{module} import (
+#     {class_name}CreateView,
+#     {class_name}DeleteView,
+#     {class_name}DetailView,
+#     {class_name}ListView,
+#     {class_name}UpdateView,
+# )
+#
+# urlpatterns = [
+#     url(r"^{slug}/$", {class_name}ListView.as_view(), name="{snake}_list"),
+#     url(r"^{slug}/new/$", {class_name}CreateView.as_view(), name="{snake}_create"),
+#     url(r"^{slug}/(?P<pk>\\d+)/$", {class_name}DetailView.as_view(), name="{snake}_detail"),
+#     url(r"^{slug}/(?P<pk>\\d+)/edit/$", {class_name}UpdateView.as_view(), name="{snake}_update"),
+#     url(r"^{slug}/(?P<pk>\\d+)/delete/$", {class_name}DeleteView.as_view(), name="{snake}_delete"),
+# ]
+'''
+
+
+def _snake_name(class_name):
+    """ItemPedido -> item_pedido, HTTPCliente -> http_cliente."""
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", class_name)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", s).lower()
+
+
 def _class_name(name):
     # Capitalize only the first letter of each part - str.capitalize()
     # also *lowercases* the rest, which mangles an already-cased name
@@ -160,8 +233,24 @@ def scaffold_test(name, base_path):
     return [path]
 
 
+def scaffold_django_views(name, base_path):
+    class_name = _class_name(name)
+    snake = _snake_name(class_name)
+    module = "{}_views".format(snake)
+    path = os.path.join(base_path, "{}.py".format(module))
+    _write(path, DJANGO_VIEWS_TEMPLATE.format(
+        class_name=class_name,
+        snake=snake,
+        slug=snake.replace("_", "-"),
+        model_name=class_name.lower(),
+        module=module,
+    ))
+    return [path]
+
+
 TEMPLATES = {
     "script": scaffold_script,
+    "django-views": scaffold_django_views,
     "package": scaffold_package,
     "class": scaffold_class,
     "dataclass": scaffold_dataclass,

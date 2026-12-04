@@ -62,7 +62,7 @@ Tudo fica no painel lateral do Siren (o ícone da cauda de sereia) e na paleta d
 | **Limpeza** | Remove as chamadas de um arquivo ou do projeto inteiro, com prévia. Uma chamada que é a única linha de um bloco vira `pass`. |
 | **Qualidade de código** | Imports e funções sem uso, `except:` sem tipo, breakpoints esquecidos, TODOs e funções complexas, no painel Problems. |
 | **`.env`** | Chaves faltando no `.env` ou no `.env.example`, com correção rápida que adiciona a chave. |
-| **Modelos** | Novo script, classe, data class, teste ou pacote pelo botão direito no Explorer. |
+| **Modelos** | Novo script, classe, data class, teste, pacote ou um conjunto de class-based views do Django (listar, detalhar, criar, editar, excluir) pelo botão direito no Explorer. |
 | **Snippets** | Salve o código que você reusa num formulário (nome, tags, código) e insira com um clique; `{{nome}}` vira um campo a preencher. |
 | **Requisições HTTP** | Envie requisições, salve as que você repete e veja a resposta ao lado do código. |
 

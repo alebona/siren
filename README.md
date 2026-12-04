@@ -62,7 +62,7 @@ Everything sits in the Siren sidebar (the mermaid tail icon), and in the command
 | **Clean up** | Remove the calls from one file or the whole workspace, with a preview. A call that is a block's only line becomes `pass`. |
 | **Code quality** | Unused imports and functions, bare `except:`, leftover breakpoints, TODOs and complex functions, in the Problems panel. |
 | **.env drift** | Keys missing from `.env` or `.env.example`, with a quick fix that adds them. |
-| **Templates** | New script, class, data class, test or package from the Explorer's right-click menu. |
+| **Templates** | New script, class, data class, test, package or a set of Django class-based views (list, detail, create, update, delete) from the Explorer's right-click menu. |
 | **Snippets** | Save code you reuse in a form (name, tags, code) and insert it with one click; `{{name}}` becomes a field to fill in. |
 | **HTTP requests** | Send requests, save the ones you repeat, and read the response beside your code. |
 
