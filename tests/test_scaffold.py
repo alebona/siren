@@ -52,6 +52,30 @@ class TestScaffold(unittest.TestCase):
             content = f.read()
         self.assertIn("class TestWidget(unittest.TestCase):", content)
 
+    def test_django_views_template(self):
+        created = scaffold.generate("django-views", "ItemPedido", self.tmpdir)
+        self.assertEqual(created, [os.path.join(self.tmpdir, "item_pedido_views.py")])
+        self._compile_all(created)
+        with open(created[0], encoding="utf-8") as f:
+            content = f.read()
+        for view in ("List", "Detail", "Create", "Update", "Delete"):
+            self.assertIn("class ItemPedido%sView(generic.%sView):" % (view, view), content)
+        self.assertIn('reverse_lazy("item_pedido_list")', content)
+        self.assertIn("from .models import ItemPedido", content)
+        self.assertIn("#   itempedido_list.html", content)  # Django's default template name
+        self.assertIn("# from .item_pedido_views import (", content)
+        self.assertIn('url(r"^item-pedido/(?P<pk>\\d+)/edit/$", ItemPedidoUpdateView.as_view(), '
+                      'name="item_pedido_update")', content)
+        # Already in the order Organize Imports would give it.
+        from siren import imports
+        self.assertEqual(imports.organize(content)[0], content)
+
+    def test_snake_name(self):
+        self.assertEqual(scaffold._snake_name("Pedido"), "pedido")
+        self.assertEqual(scaffold._snake_name("ItemPedido"), "item_pedido")
+        self.assertEqual(scaffold._snake_name("HTTPCliente"), "http_cliente")
+        self.assertEqual(scaffold._snake_name(scaffold._class_name("item_pedido")), "item_pedido")
+
     def test_class_name_preserves_existing_camel_case(self):
         # Regression: str.capitalize() also lowercases the rest of the
         # string, mangling "IssoEhUmaClasse" into "Issoehumaclasse".

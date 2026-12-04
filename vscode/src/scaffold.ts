@@ -10,7 +10,11 @@ const TEMPLATES = [
   { label: "dataclass", description: "<name>.py with a data class (__repr__, __eq__)" },
   { label: "test", description: "test_<name>.py with a unittest TestCase" },
   { label: "package", description: "<name>/ with __init__.py, core.py and tests/" },
+  { label: "django-views", description: "<name>_views.py with Django list, detail, create, update and delete views" },
 ];
+
+/** Templates whose name is a class (or model) name. */
+const CLASS_NAMED = new Set(["class", "dataclass", "django-views"]);
 
 /** New file or package from a siren template, into the folder that was right-clicked. */
 export async function newFromTemplate(runtime: Runtime, target?: vscode.Uri): Promise<void> {
@@ -27,8 +31,10 @@ export async function newFromTemplate(runtime: Runtime, target?: vscode.Uri): Pr
   }
   const name = await vscode.window.showInputBox({
     title: vscode.l10n.t("New {0}", template.label),
-    prompt: vscode.l10n.t("Name (a Python identifier)"),
-    placeHolder: template.label === "class" || template.label === "dataclass" ? "Widget" : "my_tool",
+    prompt: template.label === "django-views"
+      ? vscode.l10n.t("Model name, as in models.py")
+      : vscode.l10n.t("Name (a Python identifier)"),
+    placeHolder: CLASS_NAMED.has(template.label) ? (template.label === "django-views" ? "Pedido" : "Widget") : "my_tool",
     validateInput: (v) => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(v) ? undefined : vscode.l10n.t("Use letters, digits and _, not starting with a digit.")),
   });
   if (!name) {

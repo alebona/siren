@@ -63,7 +63,7 @@ Small helpers for the rest of the day, all in the Siren sidebar:
 - **.env drift.** Marks keys missing from `.env` or `.env.example`; a quick fix (`Ctrl+.`) adds them.
 - **Snippets.** Save code you reuse and insert it with a click; `{{name}}` becomes a field you fill in with Tab.
 - **HTTP requests.** Send a request from the sidebar and read the response beside your code; save the ones you repeat.
-- **Templates.** Right-click a folder → **New from Template...** for a script, class, data class, test or package.
+- **Templates.** Right-click a folder → **New from Template...** for a script, class, data class, test or package, or **django-views**: list, detail, create, update and delete views for a model, with the `urls.py` routes in a comment, ready to paste. Works from Django 1.8 on.
 
 ## How the runtime gets in
 

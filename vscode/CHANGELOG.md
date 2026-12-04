@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Django class-based views from a template.** **New from Template... → django-views**, with a model name, writes `<name>_views.py` with a ListView, DetailView, CreateView, UpdateView and DeleteView for it, plus the `urls.py` routes and template names in a comment. Works from Django 1.8 on (Python 2.7 included).
+
 ## 1.5.4
 
 - **Organize imports handles `try`/`except` imports.** A `try`/`except` (or `if`/`else`) that only imports, like the `ugettext`/`gettext` fallback in Django projects, is now part of the import block: it moves as a unit, kept exactly as written, into the group of its first import. Organizing used to stop at it, leaving every import below untouched.

@@ -31,7 +31,7 @@ class TestBridgeProtocol(unittest.TestCase):
         )
         self.assertEqual(
             json.loads(out.decode("ascii")),
-            {"ok": True, "result": ["class", "dataclass", "package", "script", "test"]},
+            {"ok": True, "result": ["class", "dataclass", "django-views", "package", "script", "test"]},
         )
 
 

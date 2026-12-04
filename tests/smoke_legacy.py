@@ -300,6 +300,14 @@ else:
         created = bridge("scaffold", {"template": "class", "name": "Pedido", "path": proj}, proj, env)
         assert os.path.isfile(created[0]), created
 
+    @check("Django class-based views from template (bridge)")
+    def _():
+        created = bridge("scaffold", {"template": "django-views", "name": "ItemPedido", "path": proj}, proj, env)
+        assert created[0].endswith("item_pedido_views.py"), created
+        source = read(created[0])
+        compile(source.encode("utf-8"), created[0], "exec")
+        assert "class ItemPedidoUpdateView(generic.UpdateView):" in source, source
+
     shutil.rmtree(work, ignore_errors=True)
     if failures:
         print("\n%d check(s) failed: %s" % (len(failures), ", ".join(failures)))

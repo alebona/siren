@@ -44,6 +44,7 @@
   "Matches name, tag or content. Leave empty to show all.": "Busca no nome, tag ou conteúdo. Deixe vazio para mostrar todos.",
   "Name": "Nome",
   "Name (a Python identifier)": "Nome (um identificador Python)",
+  "Model name, as in models.py": "Nome do model, como no models.py",
   "New from template": "Novo a partir de modelo",
   "New from template in {0}": "Novo a partir de modelo em {0}",
   "New request: method": "Nova requisição: método",
