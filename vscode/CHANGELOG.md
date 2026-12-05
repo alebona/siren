@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.5
 
 - **Django class-based views from a template.** **New from Template... → django-views**, with a model name, writes `<name>_views.py` with a ListView, DetailView, CreateView, UpdateView and DeleteView for it, plus the `urls.py` routes and template names in a comment. Works from Django 1.8 on (Python 2.7 included).
 
