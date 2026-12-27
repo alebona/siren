@@ -151,11 +151,6 @@
         "category": "Siren"
       },
       {
-        "command": "siren.openPro",
-        "title": "%command.openPro%",
-        "category": "Siren"
-      },
-      {
         "command": "siren.checkEnv",
         "title": "%command.checkEnv%",
         "category": "Siren"

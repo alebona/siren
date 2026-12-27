@@ -113,10 +113,6 @@ Programs started anywhere else don't get the runtime: an external terminal, a te
 
 The runtime supports Python 2.7 and 3.6+. CI runs the test suite on Python 3.10 to 3.13 (Linux, Windows and macOS), and an end-to-end check of a legacy-style project (Python 2 syntax, accented text, `coding:` line) on Python 2.7 and 3.
 
-## Siren Pro
-
-Pro will show what your code did without adding `siren()` calls: every value at the end of its line, errors on the line that raised them with the values that caused them, and what changed since the last run. It is [in development](https://siren-pro.contatoarcana20.workers.dev/en) and not on sale yet; everything in the free extension stays free.
-
 ## Repository
 
 | Path | What it is |

@@ -131,21 +131,6 @@ export const GROUPS: Group[] = [
   },
 ];
 
-/** Last in the panel, outside the groups: opens the Siren Pro page in the browser. */
-export const PRO: Action = {
-  label: "Siren Pro",
-  description: "in development",
-  tooltip: "See what Siren Pro will add and what it would cost. Opens a web page; nothing is sent from the editor.",
-  icon: "star-empty",
-  command: "siren.openPro",
-};
-
-/** The Siren Pro page, in the editor's language when it has a translation. */
-export function proUrl(language: string): string {
-  const lang = language.slice(0, 2).toLowerCase();
-  return `https://siren-pro.contatoarcana20.workers.dev/${["pt", "es"].includes(lang) ? lang : "en"}`;
-}
-
 type Node = Group | Action;
 
 /** Top section of the Siren sidebar: every command one click away. */
@@ -164,7 +149,7 @@ export class ActionsView implements vscode.TreeDataProvider<Node> {
 
   getChildren(node?: Node): Node[] {
     if (!node) {
-      return [...GROUPS, PRO];
+      return GROUPS;
     }
     return "actions" in node ? node.actions.filter((a) => !a.onlyFor || (a.onlyFor === "django" && this.django)) : [];
   }

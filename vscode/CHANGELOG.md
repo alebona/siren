@@ -6,10 +6,6 @@
 - **Passwords, tokens and keys arrive hidden**, by the name of the variable or the shape of the value. A secret in a variable with an ordinary name can still get through, and what your code prints in a terminal the assistant uses isn't hidden. Values in `.env` are never read. `python -m siren.values` hides them too; add `--show-secrets` to see them.
 - New **Siren: Turn Off for AI Assistants** removes the connection and the instructions from the project.
 
-## 1.5.6
-
-- **Siren Pro** at the end of the Actions panel opens a page with what the paid version will add and the prices being considered. It is in development and not on sale yet. The page opens only when you click it, and the extension sends nothing. Everything in the free extension stays free.
-
 ## 1.5.5
 
 - **Django class-based views from a template.** **New from Template... → django-views**, with a model name, writes `<name>_views.py` with a ListView, DetailView, CreateView, UpdateView and DeleteView for it, plus the `urls.py` routes and template names in a comment. Works from Django 1.8 on (Python 2.7 included).

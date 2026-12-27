@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { pythonEditor, trackPythonEditors } from "./editors";
-import { ActionsView, proUrl } from "./actions";
+import { ActionsView } from "./actions";
 import { EnvChecker } from "./envCheck";
 import { setUpForAiAssistants, turnOffForAiAssistants } from "./aiSetup";
 import { EnvironmentInstaller } from "./environment";
@@ -64,9 +64,6 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("siren.checkEnv", () => env.report()),
     new SnippetsView(runtime),
     new RequestsView(runtime),
-    vscode.commands.registerCommand("siren.openPro", () =>
-      vscode.env.openExternal(vscode.Uri.parse(proUrl(vscode.env.language))),
-    ),
     vscode.commands.registerCommand("siren.insert", insertSiren),
     vscode.commands.registerCommand("siren.cleanFile", () => cleanFile(runtime)),
     vscode.commands.registerCommand("siren.cleanWorkspace", () => cleanWorkspace(runtime, calls)),
