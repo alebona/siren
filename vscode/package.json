@@ -2,7 +2,7 @@
   "name": "siren",
   "displayName": "Siren",
   "description": "%description%",
-  "version": "1.5.6",
+  "version": "1.6.0",
   "publisher": "alebona",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -118,6 +118,11 @@
       {
         "command": "siren.setUpAi",
         "title": "%command.setUpAi%",
+        "category": "Siren"
+      },
+      {
+        "command": "siren.turnOffAi",
+        "title": "%command.turnOffAi%",
         "category": "Siren"
       },
       {

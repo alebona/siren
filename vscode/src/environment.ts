@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import { disconnect } from "./aiSetup";
 import { resolvePython } from "./python";
 import { Runtime } from "./runtime";
 
@@ -141,6 +142,8 @@ export class EnvironmentInstaller implements vscode.Disposable {
         STATE_KEY,
         this.installed().filter((f) => f !== file),
       );
+      // An assistant's connection runs on this Python, so it wouldn't start anymore.
+      vscode.workspace.workspaceFolders?.forEach((f) => disconnect(f.uri.fsPath));
       vscode.window.showInformationMessage(
         existed
           ? vscode.l10n.t("Siren: disabled for Python {0} at {1}. It's still available in VS Code terminals and the debugger.", where.version, where.exe)

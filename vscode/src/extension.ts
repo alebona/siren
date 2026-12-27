@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { pythonEditor, trackPythonEditors } from "./editors";
 import { ActionsView, proUrl } from "./actions";
 import { EnvChecker } from "./envCheck";
-import { setUpForAiAssistants } from "./aiSetup";
+import { setUpForAiAssistants, turnOffForAiAssistants } from "./aiSetup";
 import { EnvironmentInstaller } from "./environment";
 import { ImportOrganizer } from "./organizeImports";
 import { PylanceStub } from "./pylanceStub";
@@ -47,7 +47,10 @@ export function activate(context: vscode.ExtensionContext): void {
     calls,
     new CallHighlighter(calls),
     installer,
-    vscode.commands.registerCommand("siren.setUpAi", (files?: string[]) => setUpForAiAssistants(installer, files)),
+    vscode.commands.registerCommand("siren.setUpAi", (files?: string[], connect?: boolean) =>
+      setUpForAiAssistants(installer, files, connect),
+    ),
+    vscode.commands.registerCommand("siren.turnOffAi", turnOffForAiAssistants),
     new ImportOrganizer(runtime),
     new PylanceStub(context),
     new CallsView(calls, inline),

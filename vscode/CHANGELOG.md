@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+- **AI assistants can read from Siren directly.** **Set up for AI assistants** now asks if your assistant may read this project's captured values, code quality problems, your snippets and the names of keys missing from `.env`. It is off until you say yes, runs on your computer with no account or open port, and only reads. What the assistant reads goes to the company that runs it.
+- **Passwords, tokens and keys arrive hidden**, by the name of the variable or the shape of the value. A secret in a variable with an ordinary name can still get through, and what your code prints in a terminal the assistant uses isn't hidden. Values in `.env` are never read. `python -m siren.values` hides them too; add `--show-secrets` to see them.
+- New **Siren: Turn Off for AI Assistants** removes the connection and the instructions from the project.
+
 ## 1.5.6
 
 - **Siren Pro** at the end of the Actions panel opens a page with what the paid version will add and the prices being considered. It is in development and not on sale yet. The page opens only when you click it, and the extension sends nothing. Everything in the free extension stays free.

@@ -10,6 +10,7 @@
   "command.statusMenu": "Remove or List siren() Calls...",
   "command.enableEnvironment": "Enable for This Python Environment (siren() everywhere, no import)",
   "command.setUpAi": "Set Up for AI Assistants (Claude Code, Cursor, Copilot)",
+  "command.turnOffAi": "Turn Off for AI Assistants",
   "command.disableEnvironment": "Disable for This Python Environment",
   "command.checkQuality": "Check Code Quality in Workspace",
   "command.checkQualityFile": "Check Code Quality in This File",
