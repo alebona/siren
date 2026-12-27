@@ -113,10 +113,6 @@ Programas iniciados em qualquer outro lugar não recebem o runtime: um terminal 
 
 O runtime suporta Python 2.7 e 3.6+. O CI roda os testes no Python 3.10 a 3.13 (Linux, Windows e macOS) e uma verificação de ponta a ponta de um projeto legado (sintaxe Python 2, texto com acentos, linha `coding:`) no Python 2.7 e no 3.
 
-## Siren Pro
-
-O Pro vai mostrar o que o código fez sem você escrever `siren()`: cada valor no fim da própria linha, o erro na linha que o gerou com os valores que o causaram, e o que mudou desde a última execução. Ele está [em desenvolvimento](https://siren-pro.contatoarcana20.workers.dev/pt) e ainda não está à venda; tudo o que há na extensão gratuita continua grátis.
-
 ## Repositório
 
 | Caminho | O que é |
