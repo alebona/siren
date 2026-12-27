@@ -347,6 +347,19 @@ export async function run(): Promise<void> {
         events.map((e) => [e.name, e.value, e.label]),
         [["price*2", "39.8", "with tax"]], // siren names an expression without its spaces
       );
+      assert.ok(!fs.existsSync(path.join(ws, ".mcp.json")), "no connection without a yes");
+
+      // With a yes: start the server exactly as the assistant would.
+      await vscode.commands.executeCommand("siren.setUpAi", ["CLAUDE.md"], true);
+      const server = JSON.parse(fs.readFileSync(path.join(ws, ".mcp.json"), "utf8")).mcpServers.siren;
+      const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "siren_values", arguments: {} } };
+      const reply = execFileSync(server.command, server.args, { env: cleanEnv, input: JSON.stringify(call) + "\n" }).toString();
+      assert.match(JSON.parse(reply).result.content[0].text, /price\*2 = 39\.8/);
+
+      await vscode.commands.executeCommand("siren.turnOffAi");
+      assert.ok(!fs.existsSync(path.join(ws, ".mcp.json")));
+      assert.ok(!fs.existsSync(path.join(ws, "AGENTS.md")));
+      assert.equal(fs.readFileSync(path.join(ws, "CLAUDE.md"), "utf8"), "# Project notes\n");
     } finally {
       await vscode.commands.executeCommand("siren.disableEnvironment");
       await config.update("pythonPath", undefined, vscode.ConfigurationTarget.Workspace);

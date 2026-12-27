@@ -171,6 +171,20 @@ def main():
         text, _ = run([sys.executable, "-m", "siren.values", "-n", "1"], proj, env)
         assert u"rodar.py:" in text, text
 
+    @check("the MCP server answers an AI assistant (python -m siren.mcp)")
+    def _():
+        calls = [("siren_values", {"limit": 100}), ("siren_quality", {}), ("siren_snippets", {}), ("siren_env_missing", {})]
+        stdin = u"".join(
+            json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": name, "arguments": args}}) + u"\n"
+            for i, (name, args) in enumerate(calls))
+        write(os.path.join(proj, ".env.example"), u"CHAVE=\n")
+        out, _ = run([sys.executable, "-m", "siren.mcp", "--root", proj], proj, env, stdin=stdin.encode("utf-8"))
+        results = [json.loads(l)["result"] for l in out.splitlines()]
+        texts = [r["content"][0]["text"] for r in results]
+        assert not any(r["isError"] for r in results), texts
+        assert u"texto unicode: ação" in texts[0], texts[0]
+        assert u"CHAVE" in texts[3], texts[3]
+
     @check("a child process (like Django runserver's autoreloader) has siren() too")
     def _():
         manage = os.path.join(proj, "manage.py")

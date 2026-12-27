@@ -8,6 +8,7 @@ for an AI assistant that can't see the editor.
     python -m siren.values --file views.py
     python -m siren.values --json       # for tools and AI agents
     python -m siren.values --clear      # forget them (e.g. before a run)
+    python -m siren.values --show-secrets  # don't hide passwords and tokens
 
 The values come from the file the VS Code extension names in
 SIREN_VSCODE_EVENTS (set in its terminals and, after "Enable for This
@@ -22,6 +23,7 @@ import sys
 
 from ._output import safe_print
 from .core import EDITOR_EVENTS_ENV
+from .redact import redact_event
 
 try:
     text_type = unicode  # noqa: F821 (Python 2)
@@ -90,6 +92,8 @@ def main(argv=None):
             if os.path.normcase(e["file"]) == wanted or os.path.normcase(e["file"]).endswith(os.path.normcase(only_file))
         ]
     events = events[-count:] if count > 0 else events
+    if "--show-secrets" not in args:
+        events = [redact_event(e) for e in events]
     if as_json:
         safe_print(json.dumps(events, ensure_ascii=False))
     elif not events:
