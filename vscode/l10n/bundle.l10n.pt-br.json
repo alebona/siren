@@ -154,5 +154,8 @@
   "{0} siren() call": "{0} chamada siren()",
   "{0} siren() calls": "{0} chamadas siren()",
   "{0} {1}: JSON body": "{0} {1}: corpo JSON",
-  "{0}/{1} files": "{0}/{1} arquivos"
+  "{0}/{1} files": "{0}/{1} arquivos",
+  "Siren Pro": "Siren Pro",
+  "in development": "em desenvolvimento",
+  "See what Siren Pro will add and what it would cost. Opens a web page; nothing is sent from the editor.": "Veja o que o Siren Pro vai acrescentar e quanto custaria. Abre uma página web; nada é enviado pelo editor."
 }

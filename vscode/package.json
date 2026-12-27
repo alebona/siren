@@ -2,7 +2,7 @@
   "name": "siren",
   "displayName": "Siren",
   "description": "%description%",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "publisher": "alebona",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -143,6 +143,11 @@
       {
         "command": "siren.organizeImports",
         "title": "%command.organizeImports%",
+        "category": "Siren"
+      },
+      {
+        "command": "siren.openPro",
+        "title": "%command.openPro%",
         "category": "Siren"
       },
       {

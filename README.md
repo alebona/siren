@@ -115,7 +115,7 @@ The runtime supports Python 2.7 and 3.6+. CI runs the test suite on Python 3.10 
 
 ## Siren Pro
 
-Pro will bring production into the editor: exceptions from your servers shown on the line that raised them, and each function's real response times above its definition, plus alerts, sync between machines and team workspaces. It is in development; the free extension stays free.
+Pro will show what your code did without adding `siren()` calls: every value at the end of its line, errors on the line that raised them with the values that caused them, and what changed since the last run. It is [in development](https://siren-pro.contatoarcana20.workers.dev/en) and not on sale yet; everything in the free extension stays free.
 
 ## Repository
 
