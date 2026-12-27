@@ -2,28 +2,34 @@
 import os
 import subprocess
 import sys
-
-import pytest
+import tempfile
+import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def run(tmp_path, source, named=True):
-    package = tmp_path / "siren_pro"
-    package.mkdir()
-    (package / "__init__.py").write_text(source)
-    env = dict(os.environ, PYTHONPATH=ROOT)
-    env.pop("SIREN_PRO", None)
-    if named:
-        env["SIREN_PRO"] = str(tmp_path)
-    code = "import siren, sys; print('siren_pro' in sys.modules)"
-    return subprocess.run([sys.executable, "-c", code], env=env, cwd=str(tmp_path.parent), capture_output=True, text=True)
+@unittest.skipIf(sys.version_info < (3, 8), "Siren Pro needs Python 3.8")
+class TestProHook(unittest.TestCase):
+    def loaded(self, source, named=True):
+        with tempfile.TemporaryDirectory() as folder:
+            package = os.path.join(folder, "siren_pro")
+            os.mkdir(package)
+            with open(os.path.join(package, "__init__.py"), "w") as f:
+                f.write(source)
+            env = dict(os.environ, PYTHONPATH=ROOT)
+            env.pop("SIREN_PRO", None)
+            if named:
+                env["SIREN_PRO"] = folder
+            code = "import siren, sys; print('siren_pro' in sys.modules)"
+            result = subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        return result.stdout.strip()
 
+    def test_loads_when_named(self):
+        self.assertEqual(self.loaded(""), "True")
 
-@pytest.mark.skipif(sys.version_info < (3, 8), reason="Siren Pro needs Python 3.8")
-@pytest.mark.parametrize(
-    "source, named, loaded", [("", True, "True"), ("", False, "False"), ("raise RuntimeError('broken')", True, "False")]
-)
-def test_loads_pro_only_when_named(tmp_path, source, named, loaded):
-    result = run(tmp_path, source, named)
-    assert (result.returncode, result.stdout.strip(), result.stderr) == (0, loaded, "")
+    def test_nothing_happens_without_it(self):
+        self.assertEqual(self.loaded("", named=False), "False")
+
+    def test_a_broken_pro_does_not_break_the_program(self):
+        self.assertEqual(self.loaded("raise RuntimeError('broken')"), "False")
