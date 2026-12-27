@@ -115,7 +115,7 @@ O runtime suporta Python 2.7 e 3.6+. O CI roda os testes no Python 3.10 a 3.13 (
 
 ## Siren Pro
 
-O Pro vai trazer a produção para dentro do editor: as exceções dos seus servidores na linha que as gerou, e o tempo de resposta real de cada função acima da sua definição, além de alertas, sincronização entre máquinas e espaços de trabalho para times. Ele está em desenvolvimento; a extensão gratuita continua gratuita.
+O Pro vai mostrar o que o código fez sem você escrever `siren()`: cada valor no fim da própria linha, o erro na linha que o gerou com os valores que o causaram, e o que mudou desde a última execução. Ele está [em desenvolvimento](https://siren-pro.contatoarcana20.workers.dev/pt) e ainda não está à venda; tudo o que há na extensão gratuita continua grátis.
 
 ## Repositório
 

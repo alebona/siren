@@ -14,6 +14,7 @@
   "command.checkQuality": "Revisar Calidad del Código en el Workspace",
   "command.checkQualityFile": "Revisar Calidad del Código en Este Archivo",
   "command.organizeImports": "Organizar Imports (PEP 8)",
+  "command.openPro": "Acerca de Siren Pro (abre una página web)",
   "command.checkEnv": "Comparar .env con .env.example",
   "command.newFromTemplate": "Nuevo desde Plantilla...",
   "command.snippets.add": "Nuevo Snippet (de la Selección)",

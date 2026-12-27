@@ -11,7 +11,7 @@ Module._load = function (request: string, ...rest: unknown[]) {
   return request === "vscode" ? {} : realLoad.call(this, request, ...rest);
 };
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { GROUPS } = require("../actions");
+const { GROUPS, PRO, proUrl } = require("../actions");
 Module._load = realLoad;
 
 // out/test -> the extension folder
@@ -37,6 +37,9 @@ function sourceKeys(): Set<string> {
       keys.add(raw.startsWith('"') ? JSON.parse(raw) : raw.slice(1, -1).replace(/\\'/g, "'"));
     }
   }
+  for (const text of [PRO.label, PRO.description, PRO.tooltip]) {
+    keys.add(text);
+  }
   for (const group of GROUPS) {
     keys.add(group.label);
     for (const action of group.actions) {
@@ -51,6 +54,11 @@ function sourceKeys(): Set<string> {
 }
 
 const placeholders = (s: string) => [...new Set(s.match(/\{\d+\}/g) ?? [])].sort();
+
+test("Siren Pro opens in the editor's language, or in English", () => {
+  const lang = (l: string) => new URL(proUrl(l)).pathname;
+  assert.deepEqual(["pt-br", "es", "en", "fr"].map(lang), ["/pt", "/es", "/en", "/en"]);
+});
 
 for (const lang of LANGS) {
   test(`every message has a ${lang} translation with the same placeholders`, () => {
