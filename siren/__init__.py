@@ -1,3 +1,4 @@
+import os
 import sys
 
 if sys.version_info[0] >= 3:
@@ -40,3 +41,20 @@ siren.report = report
 siren.profile = profile
 siren.profile_block = profile_block
 siren.perf_flush = perf_flush
+
+
+def _load_pro():
+    """
+    Siren Pro is a separate extension. It names its folder in SIREN_PRO, in
+    the terminals it reaches; without it, nothing here runs.
+    """
+    folder = os.environ.get("SIREN_PRO")
+    if folder and sys.version_info >= (3, 8):
+        sys.path.append(folder)
+        try:
+            import siren_pro  # noqa: F401
+        except Exception:
+            pass  # never let it break the user's program
+
+
+_load_pro()
