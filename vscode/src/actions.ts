@@ -48,7 +48,7 @@ export const GROUPS: Group[] = [
       {
         label: "Set up for AI assistants",
         tooltip:
-          "Teach Claude Code, Cursor, Copilot and other agents to check code with siren() and read the values, and to clean up before finishing (adds a short section to CLAUDE.md / AGENTS.md / .cursorrules)",
+          "Teach Claude Code, Cursor, Copilot and other agents to check code with siren() and read the values, and to clean up before finishing (creates a SIREN.md with the instructions and doesn't touch your CLAUDE.md)",
         icon: "sparkle",
         command: "siren.setUpAi",
       },

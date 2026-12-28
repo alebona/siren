@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- **Your `CLAUDE.md` stays yours.** **Set up for AI assistants** now writes its instructions to a `SIREN.md` of its own, much more detailed than before: the workflow, every call and command, Django, tests and notebooks, secrets, and what to do when something doesn't work. Claude Code, Cursor and Copilot find it through a small file in their own rules folder (`.claude/rules/`, `.cursor/rules/`, `.github/instructions/`). `AGENTS.md` gets a few lines only if you pick it.
+- If 1.6.0 added a section to your `CLAUDE.md`, `.cursorrules` or `.github/copilot-instructions.md`, running **Set up for AI assistants** again takes it out and leaves the rest of the file as it was.
+
 ## 1.6.0
 
 - **AI assistants can read from Siren directly.** **Set up for AI assistants** now asks if your assistant may read this project's captured values, code quality problems, your snippets and the names of keys missing from `.env`. It is off until you say yes, runs on your computer with no account or open port, and only reads. What the assistant reads goes to the company that runs it.

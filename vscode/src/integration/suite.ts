@@ -325,13 +325,20 @@ export async function run(): Promise<void> {
     const config = vscode.workspace.getConfiguration("siren");
     await config.update("pythonPath", venvPython, vscode.ConfigurationTarget.Workspace);
     try {
-      fs.writeFileSync(path.join(ws, "CLAUDE.md"), "# Project notes\n");
-      await vscode.commands.executeCommand("siren.setUpAi", ["CLAUDE.md", "AGENTS.md"]);
-      await vscode.commands.executeCommand("siren.setUpAi", ["CLAUDE.md"]); // twice: still one section
-      const claude = fs.readFileSync(path.join(ws, "CLAUDE.md"), "utf8");
-      assert.ok(claude.startsWith("# Project notes\n\n<!-- siren:start -->"), claude.slice(0, 80));
-      assert.equal(claude.split("siren:start").length - 1, 1);
-      assert.match(fs.readFileSync(path.join(ws, "AGENTS.md"), "utf8"), /python -m siren\.values/);
+      const text = (name: string) => fs.readFileSync(path.join(ws, name), "utf8");
+      const all = [".claude/rules/siren.md", ".cursor/rules/siren.mdc", ".github/instructions/siren.instructions.md", "AGENTS.md"];
+      // The project's own notes, with the section that 1.6.0 added to them.
+      fs.writeFileSync(path.join(ws, "CLAUDE.md"), "# Project notes\n\n<!-- siren:start -->\nold\n<!-- siren:end -->\n");
+      await vscode.commands.executeCommand("siren.setUpAi", all);
+      const first = ["SIREN.md", ...all].map(text);
+      await vscode.commands.executeCommand("siren.setUpAi", all); // twice: nothing is repeated
+      assert.deepEqual(["SIREN.md", ...all].map(text), first);
+      assert.equal(text("CLAUDE.md"), "# Project notes\n");
+      assert.match(text("SIREN.md"), /python -m siren\.clean/);
+      assert.match(text(".cursor/rules/siren.mdc"), /^---\n[^]*alwaysApply: true\n---\n\n<!-- siren:start -->/);
+      for (const name of all) {
+        assert.match(text(name), /read `SIREN\.md`/);
+      }
 
       // What an agent does: run code in its own process, then read the values.
       const cleanEnv = { ...process.env };
@@ -350,7 +357,7 @@ export async function run(): Promise<void> {
       assert.ok(!fs.existsSync(path.join(ws, ".mcp.json")), "no connection without a yes");
 
       // With a yes: start the server exactly as the assistant would.
-      await vscode.commands.executeCommand("siren.setUpAi", ["CLAUDE.md"], true);
+      await vscode.commands.executeCommand("siren.setUpAi", [".claude/rules/siren.md"], true);
       const server = JSON.parse(fs.readFileSync(path.join(ws, ".mcp.json"), "utf8")).mcpServers.siren;
       const call = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "siren_values", arguments: {} } };
       const reply = execFileSync(server.command, server.args, { env: cleanEnv, input: JSON.stringify(call) + "\n" }).toString();
@@ -358,8 +365,10 @@ export async function run(): Promise<void> {
 
       await vscode.commands.executeCommand("siren.turnOffAi");
       assert.ok(!fs.existsSync(path.join(ws, ".mcp.json")));
-      assert.ok(!fs.existsSync(path.join(ws, "AGENTS.md")));
-      assert.equal(fs.readFileSync(path.join(ws, "CLAUDE.md"), "utf8"), "# Project notes\n");
+      for (const name of ["SIREN.md", ...all]) {
+        assert.ok(!fs.existsSync(path.join(ws, name)), name);
+      }
+      assert.equal(text("CLAUDE.md"), "# Project notes\n");
     } finally {
       await vscode.commands.executeCommand("siren.disableEnvironment");
       await config.update("pythonPath", undefined, vscode.ConfigurationTarget.Workspace);

@@ -3,49 +3,72 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import type { EnvironmentInstaller } from "./environment";
 
-/** Instruction files AI coding assistants read, and who reads each. */
-export const INSTRUCTION_FILES: { file: string; who: string }[] = [
-  { file: "CLAUDE.md", who: "Claude Code" },
-  { file: "AGENTS.md", who: "Codex, Copilot agent, Jules and other agents" },
-  { file: ".cursorrules", who: "Cursor" },
-  { file: ".github/copilot-instructions.md", who: "GitHub Copilot" },
-];
+/** Where everything an assistant needs to know is written, once. */
+const GUIDE_FILE = "SIREN.md";
+
+export interface Assistant {
+  /** File through which the assistant finds SIREN.md on its own. */
+  file: string;
+  who: string;
+  /** Where it reads the servers it may start. */
+  mcp: string[];
+  /** Files that show the project already uses it. */
+  signs: string[];
+  /** The file is Siren's alone, starting with what the assistant expects. */
+  header?: string;
+}
 
 /**
- * Where each assistant reads the servers it may start, by the instruction
- * file that was picked for it. Copilot reads .mcp.json in new VS Code
- * versions and .vscode/mcp.json in older ones.
+ * Each assistant reads a folder of rules besides the project's main
+ * instruction file, so Siren adds a file of its own there and leaves
+ * CLAUDE.md and the like to the project. AGENTS.md is the exception: agents
+ * that read only that file have no such folder.
+ * Copilot reads .mcp.json in new VS Code versions and .vscode/mcp.json in
+ * older ones.
  */
-const MCP_FILES: Record<string, string[]> = {
-  "CLAUDE.md": [".mcp.json"],
-  "AGENTS.md": [".mcp.json"],
-  ".cursorrules": [".cursor/mcp.json"],
-  ".github/copilot-instructions.md": [".mcp.json", ".vscode/mcp.json"],
-};
+export const ASSISTANTS: Assistant[] = [
+  { file: ".claude/rules/siren.md", who: "Claude Code", mcp: [".mcp.json"], signs: ["CLAUDE.md", ".claude"], header: "" },
+  {
+    file: ".cursor/rules/siren.mdc",
+    who: "Cursor",
+    mcp: [".cursor/mcp.json"],
+    signs: [".cursorrules", ".cursor"],
+    header: "---\ndescription: Debugging Python with Siren\nalwaysApply: true\n---\n\n",
+  },
+  {
+    file: ".github/instructions/siren.instructions.md",
+    who: "GitHub Copilot",
+    mcp: [".mcp.json", ".vscode/mcp.json"],
+    signs: [".github/copilot-instructions.md", ".github/instructions"],
+    header: '---\napplyTo: "**"\n---\n\n',
+  },
+  { file: "AGENTS.md", who: "Codex, Jules and other agents", mcp: [".mcp.json"], signs: [] },
+];
+
+/** Up to 1.6.0 the instructions went into these files, next to the project's own. */
+const OLD_FILES = ["CLAUDE.md", ".cursorrules", ".github/copilot-instructions.md"];
 
 const START = "<!-- siren:start -->";
 const END = "<!-- siren:end -->";
 
-/** What the assistant is told. Kept short: it's read on every task. */
-export const INSTRUCTIONS = `${START}
+/** What the assistant always sees. Kept short: it's read on every task. */
+export const POINTER = `${START}
 ## Debugging with Siren
 
-This project has Siren (a VS Code extension). Use it to check what code actually does instead of guessing or adding print():
+This project has Siren: \`siren(x)\` captures the value of \`x\` when the Python code runs, with no import. **Before you write, run or debug Python code here, read \`SIREN.md\` at the root of the project** and follow it.
 
-- \`siren(x)\` prints \`x\` with its file and line and returns \`x\` unchanged, so it also works inside expressions (\`total = siren(compute())\`). No import is needed. Also: \`siren(x, label="before save")\`, \`@siren.trace\` on a function (logs arguments, return value and time), \`siren.diff(before, after)\`.
-- After running the code, read what was captured with the \`siren_values\` tool if you have it, or with \`python -m siren.values\` (\`--json\` for structured output, \`--file path.py\` to filter, \`--clear\` before a run to start fresh).
-- Before you finish a task, remove every Siren call: \`python -m siren.clean path/to/file.py\` (several files or a folder work too). Never leave \`siren(...)\` calls, \`@siren.*\` decorators or \`from siren import siren\` in code you hand back.
+Even if you don't read it: check values with \`siren(x)\` instead of guessing or adding \`print()\`, read them with \`python -m siren.values\`, and remove every call you added before you finish.
 ${END}`;
 
 /** Add the Siren section to `text`, or replace the one already there. */
-export function withInstructions(text: string): string {
+export function withInstructions(text: string, section = POINTER): string {
   const start = text.indexOf(START);
   const end = text.indexOf(END);
   if (start >= 0 && end > start) {
-    return text.slice(0, start) + INSTRUCTIONS + text.slice(end + END.length);
+    return text.slice(0, start) + section + text.slice(end + END.length);
   }
   const sep = text === "" ? "" : text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n";
-  return text + sep + INSTRUCTIONS + "\n";
+  return text + sep + section + "\n";
 }
 
 /** Remove the Siren section, leaving the rest of the file as it was. */
@@ -103,6 +126,21 @@ function write(file: string, text: string): void {
   fs.writeFileSync(file, text);
 }
 
+/** Take the Siren section out of a file, and the file too when nothing else is in it. */
+function removeInstructions(root: string, name: string, header = ""): void {
+  const file = path.join(root, name);
+  const current = read(file);
+  const next = withoutInstructions(current);
+  if (next === current) {
+    return;
+  }
+  if (next.trim() === header.trim()) {
+    fs.rmSync(file);
+  } else {
+    write(file, next);
+  }
+}
+
 function projectRoot(): string | undefined {
   const active = vscode.window.activeTextEditor;
   const folder = (active && vscode.workspace.getWorkspaceFolder(active.document.uri)) || vscode.workspace.workspaceFolders?.[0];
@@ -133,7 +171,7 @@ async function askToConnect(): Promise<boolean | undefined> {
 /** Remove the Siren server from the project's configuration files. Returns the files it couldn't change. */
 export function disconnect(root: string): string[] {
   const failed: string[] = [];
-  for (const name of new Set(Object.values(MCP_FILES).flat())) {
+  for (const name of new Set(ASSISTANTS.flatMap((a) => a.mcp))) {
     const file = path.join(root, name);
     const current = read(file);
     if (!current) {
@@ -160,18 +198,11 @@ export function turnOffForAiAssistants(): void {
     return;
   }
   const failed = disconnect(root);
-  for (const { file: name } of INSTRUCTION_FILES) {
-    const file = path.join(root, name);
-    const current = read(file);
-    const next = withoutInstructions(current);
-    if (next === current) {
-      continue;
-    }
-    if (next) {
-      write(file, next);
-    } else {
-      fs.rmSync(file);
-    }
+  for (const { file, header } of ASSISTANTS) {
+    removeInstructions(root, file, header);
+  }
+  for (const file of [...OLD_FILES, GUIDE_FILE]) {
+    removeInstructions(root, file);
   }
   if (failed.length) {
     vscode.window.showWarningMessage(vscode.l10n.t("Siren: remove the \"siren\" server from {0} by hand. The file has comments or isn't valid JSON, so Siren didn't change it.", failed.join(", ")));
@@ -183,7 +214,7 @@ export function turnOffForAiAssistants(): void {
 /**
  * Set a project up so AI assistants use Siren: make siren() available to
  * every program the project's Python runs (assistants run code outside VS
- * Code terminals), and tell them how in the instruction files they read.
+ * Code terminals), write SIREN.md, and point each chosen assistant to it.
  */
 export async function setUpForAiAssistants(installer: EnvironmentInstaller, files?: string[], connect?: boolean): Promise<void> {
   const root = projectRoot();
@@ -192,20 +223,23 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
   }
   let chosen = files;
   if (!chosen) {
-    const existing = INSTRUCTION_FILES.filter((f) => fs.existsSync(path.join(root, f.file)));
+    const has = (name: string) => fs.existsSync(path.join(root, name));
+    const ready = ASSISTANTS.filter((a) => read(path.join(root, a.file)).includes(START));
+    const inUse = ready.length ? ready : ASSISTANTS.filter((a) => a.signs.some(has));
     const picks = await vscode.window.showQuickPick(
-      INSTRUCTION_FILES.map((f) => ({
-        label: f.file,
-        description: f.who,
-        // Preselect what the project already has, or the two most common.
-        picked: existing.length ? existing.includes(f) : f.file === "CLAUDE.md" || f.file === "AGENTS.md",
+      ASSISTANTS.map((a) => ({
+        label: a.who,
+        description: a.file === "AGENTS.md" ? vscode.l10n.t("adds a few lines to AGENTS.md") : a.file,
+        file: a.file,
+        // Preselect what the project already uses, or the most common one.
+        picked: inUse.length ? inUse.includes(a) : a === ASSISTANTS[0],
       })),
-      { canPickMany: true, title: vscode.l10n.t("Siren: tell which AI assistants how to use it?"), placeHolder: vscode.l10n.t("Files to add the Siren instructions to") },
+      { canPickMany: true, title: vscode.l10n.t("Siren: tell which AI assistants how to use it?"), placeHolder: vscode.l10n.t("The instructions go in SIREN.md. Each assistant gets a small file that points to it.") },
     );
     if (!picks || !picks.length) {
       return;
     }
-    chosen = picks.map((p) => p.label);
+    chosen = picks.map((p) => p.file);
     connect = await askToConnect();
     if (connect === undefined) {
       return;
@@ -216,13 +250,19 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
   if (!python) {
     return; // the reason was shown
   }
-  for (const name of chosen) {
+  const guide = path.join(root, GUIDE_FILE);
+  write(guide, withInstructions(read(guide), fs.readFileSync(path.join(__dirname, "..", "media", GUIDE_FILE), "utf8").trim()));
+  for (const file of OLD_FILES) {
+    removeInstructions(root, file);
+  }
+  const assistants = ASSISTANTS.filter((a) => chosen.includes(a.file));
+  for (const { file: name, header } of assistants) {
     const file = path.join(root, name);
-    write(file, withInstructions(read(file)));
+    write(file, withInstructions(read(file) || (header ?? "")));
   }
   if (connect) {
     const failed: string[] = [];
-    for (const name of new Set(chosen.flatMap((c) => MCP_FILES[c] ?? []))) {
+    for (const name of new Set(assistants.flatMap((a) => a.mcp))) {
       const file = path.join(root, name);
       const next = withServer(read(file), name, { command: python.exe, args: ["-m", "siren.mcp", "--root", root] });
       if (next === undefined) {
@@ -241,16 +281,15 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
   }
   // Not awaited: the command is done once the files are written, whether or
   // not anyone clicks the button.
-  const open = vscode.l10n.t("Open {0}", chosen[0]);
-  const first = chosen[0];
+  const open = vscode.l10n.t("Open {0}", GUIDE_FILE);
   void vscode.window
     .showInformationMessage(
-      vscode.l10n.t("Siren: AI assistants are set up. {0} now explain how to use Siren, and every program run by Python {1} gets siren() without an import, so values from code the assistant runs show up in your editor too.", chosen.join(", "), python.version),
+      vscode.l10n.t("Siren: {0} can now use Siren, following the instructions in SIREN.md. Every program run by Python {1} gets siren() without an import, so values from code the assistant runs show up in your editor too.", assistants.map((a) => a.who).join(", "), python.version),
       open,
     )
     .then((choice) => {
       if (choice === open) {
-        void vscode.window.showTextDocument(vscode.Uri.file(path.join(root, first)));
+        void vscode.window.showTextDocument(vscode.Uri.file(guide));
       }
     });
 }

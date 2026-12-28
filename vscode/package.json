@@ -2,7 +2,7 @@
   "name": "siren",
   "displayName": "Siren",
   "description": "%description%",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "publisher": "alebona",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -544,8 +544,12 @@
         },
         "siren.django.runserverArgs": {
           "type": "array",
-          "items": { "type": "string" },
-          "default": ["runserver"],
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "runserver"
+          ],
           "description": "%config.django.runserverArgs%"
         },
         "siren.envCheck.enabled": {
