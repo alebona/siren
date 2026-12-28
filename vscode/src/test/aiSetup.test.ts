@@ -9,16 +9,16 @@ Module._load = function (request: string, ...rest: unknown[]) {
   return request === "vscode" ? {} : realLoad.call(this, request, ...rest);
 };
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { withInstructions, withoutInstructions, withServer, INSTRUCTIONS } = require("../aiSetup");
+const { withInstructions, withoutInstructions, withServer, POINTER } = require("../aiSetup");
 Module._load = realLoad;
 
 test("adds the section to an empty file", () => {
-  assert.equal(withInstructions(""), INSTRUCTIONS + "\n");
+  assert.equal(withInstructions(""), POINTER + "\n");
 });
 
 test("appends after existing content with one blank line", () => {
-  assert.equal(withInstructions("# Project\n"), "# Project\n\n" + INSTRUCTIONS + "\n");
-  assert.equal(withInstructions("# Project"), "# Project\n\n" + INSTRUCTIONS + "\n");
+  assert.equal(withInstructions("# Project\n"), "# Project\n\n" + POINTER + "\n");
+  assert.equal(withInstructions("# Project"), "# Project\n\n" + POINTER + "\n");
 });
 
 test("replaces its own section instead of adding a second one", () => {
@@ -30,8 +30,8 @@ test("replaces its own section instead of adding a second one", () => {
 });
 
 test("the instructions tell the agent how to read values and clean up", () => {
-  assert.match(INSTRUCTIONS, /python -m siren\.values/);
-  assert.match(INSTRUCTIONS, /python -m siren\.clean/);
+  assert.match(POINTER, /python -m siren\.values/);
+  assert.match(POINTER, /SIREN\.md/);
 });
 
 test("turning off gives the instruction file back as it was", () => {

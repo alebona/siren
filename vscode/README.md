@@ -52,7 +52,7 @@ Starting a server some other way (your own terminal, a run script, Flask, FastAP
 
 `@siren.trace` logs a function's arguments, return value and time; `siren.diff(a, b)` shows what changed between two objects; `with siren.catch():` prints a readable traceback; `siren.memory()` prints memory use; `siren.breakpoint()` pauses and lists the local variables.
 
-**AI assistants.** **Set up for AI assistants** teaches Claude Code, Cursor, Copilot and other agents to check code with `siren(x)` instead of guessing, read the values with `python -m siren.values`, and remove every call before they finish (a short section in `CLAUDE.md`, `AGENTS.md`, `.cursorrules` or `.github/copilot-instructions.md`).
+**AI assistants.** **Set up for AI assistants** teaches Claude Code, Cursor, Copilot and other agents to check code with `siren(x)` instead of guessing, read the values with `python -m siren.values`, and remove every call before they finish. The instructions go in a `SIREN.md` of their own, and your `CLAUDE.md` isn't touched: each assistant finds them through a small file in its own rules folder.
 
 If you allow it, the assistant can also read from Siren directly, through a local MCP server: the captured values, code quality problems, your snippets, and the names of keys missing from `.env`. It is off until you say yes, needs no account and opens no port. What the assistant reads goes to the company that runs it, so Siren hides what looks like a password, token or key; a secret in a variable with an ordinary name can still get through, and what your code prints in a terminal the assistant uses isn't hidden. **Siren: Turn Off for AI Assistants** removes everything it added.
 
