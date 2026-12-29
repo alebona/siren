@@ -68,6 +68,18 @@ SECTION_NAMES = {
 }
 
 
+# The group comments in the languages of the extension (its own copy is in
+# vscode/l10n and organizeImports.ts).
+HEADINGS = {
+    "en": {"stdlib": u"Standard library", "third_party": u"Third party",
+           "first_party": u"This project", "relative": u"Relative imports"},
+    "pt": {"stdlib": u"Biblioteca padr\xe3o", "third_party": u"Terceiros",
+           "first_party": u"Projeto", "relative": u"Imports relativos"},
+    "es": {"stdlib": u"Biblioteca est\xe1ndar", "third_party": u"Terceros",
+           "first_party": u"Proyecto", "relative": u"Imports relativos"},
+}
+
+
 class _Guarded(object):
     """A try/except or if/else that only imports, moved as written."""
 
@@ -559,25 +571,50 @@ def _merge(items):
     return merged
 
 
-def organize_file(path, workspace=None, line_length=79, write=True):
-    """Organize the imports of a file on disk, keeping its encoding and line endings."""
+def _comments_language(source):
+    """The language of the group comments the file already has, or None."""
+    lines = [line.strip() for line in source.splitlines()]
+    for above, line in zip(lines, lines[1:]):
+        if above.startswith("#") and line.split(" ")[0] in ("import", "from", "try:", "if"):
+            for language, headings in sorted(HEADINGS.items()):
+                if above[1:].strip() in headings.values():
+                    return language
+    return None
+
+
+def organize_file(path, workspace=None, line_length=79, write=True, comments=None):
+    """Organize the imports of a file on disk, keeping its encoding and line
+    endings. comments: the language of the group comments ("en", "pt", "es");
+    without it, a file that has them keeps them."""
     from .clean import _read_source  # the same encoding detection as siren-clean
     source, encoding = _read_source(path)
+    every_heading = [text for headings in HEADINGS.values() for text in headings.values()]
     new_source, reason = organize(
-        source, source_roots(path, workspace), line_length, nearby=nearby_folders(path, workspace))
+        source, source_roots(path, workspace), line_length, nearby=nearby_folders(path, workspace),
+        headings=HEADINGS.get(comments or _comments_language(source)), strip_headings=every_heading)
     if write and new_source != source:
-        with io.open(path, "w", encoding=encoding, newline="") as f:
-            f.write(new_source)
+        data = new_source.encode(encoding)  # before opening: an error here leaves the file as it was
+        with io.open(path, "wb") as f:
+            f.write(data)
     return new_source != source, reason
 
 
 def main():
+    """python -m siren.imports [--check] [--comments en|pt|es] FILE..."""
     args = sys.argv[1:]
     check = "--check" in args
+    comments = None
+    if "--comments" in args:
+        at = args.index("--comments")
+        comments = args[at + 1] if at + 1 < len(args) else None
+        if comments not in HEADINGS:
+            print("--comments needs a language: %s" % ", ".join(sorted(HEADINGS)))
+            sys.exit(2)
+        del args[at:at + 2]
     paths = [a for a in args if a != "--check"]
     changed = 0
     for path in paths:
-        did, reason = organize_file(path, workspace=os.getcwd(), write=not check)
+        did, reason = organize_file(path, workspace=os.getcwd(), write=not check, comments=comments)
         if reason:
             print(u"! %s (%s)" % (path, reason))
         elif did:

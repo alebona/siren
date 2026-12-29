@@ -181,7 +181,7 @@ It takes out `siren(...)` and `@siren.trace` and keeps the code inside: `total =
 
 ## Other checks
 
-They run on this computer and need nothing installed. Except for the last one, they change no files.
+They run on this computer and need nothing installed. Except for the two that sort imports, they change no files.
 
 | Command | What it does |
 | --- | --- |
@@ -191,6 +191,9 @@ They run on this computer and need nothing installed. Except for the last one, t
 | `python -m siren.envtool diff` | Keys that `.env` and `.env.example` don't share (names only) |
 | `python -m siren.imports --check FILE` | Whether the imports are in PEP 8 order |
 | `python -m siren.imports FILE` | Sorts the imports, **changing the file** |
+| `python -m siren.imports --comments pt FILE` | The same, with a comment above each group (`# Biblioteca padrão`, `# Terceiros`, `# Projeto`). `en` and `es` work too |
+
+Before you sort imports, look at other files of the project. If their import groups have those comments, use `--comments` in the same language. A file that already has them keeps them without the option. Run it from the root of the project, on files inside it: that is how it tells the project's own modules from installed libraries.
 
 Exit code 1 means that something was found. "Not used in this file" isn't proof: search the whole project before you delete a function. Don't fix what these commands find outside the task you were given; mention it.
 

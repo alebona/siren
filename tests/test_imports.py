@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import io
 import os
 import shutil
 import tempfile
@@ -138,6 +139,28 @@ class TestOrganizeImports(unittest.TestCase):
         pt = {"stdlib": u"Biblioteca padrão", "third_party": u"Terceiros"}
         switched, _ = organize(result, headings=pt, strip_headings=["Standard library", "Third party"])
         self.assertEqual(switched, u"# Biblioteca padrão\nimport os\n\n# Terceiros\nimport django\n")
+
+    def test_file_with_group_comments_on_request_and_kept_after(self):
+        folder = tempfile.mkdtemp()
+        try:
+            path = os.path.join(folder, "views.py")
+
+            def run(text, **options):
+                with io.open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+                imports.organize_file(path, **options)
+                with io.open(path, encoding="utf-8") as f:
+                    return f.read()
+
+            plain = u"import nolib\nimport os\n"
+            with_comments = u"# Biblioteca padr\xe3o\nimport os\n\n# Terceiros\nimport nolib\n"
+            self.assertEqual(run(plain), u"import os\n\nimport nolib\n")
+            self.assertEqual(run(plain, comments="pt"), with_comments)
+            self.assertEqual(run(with_comments), with_comments)
+            self.assertEqual(run(with_comments + u"import abc\n"), with_comments.replace(u"import os", u"import abc\nimport os"))
+            self.assertTrue(run(with_comments, comments="en").startswith(u"# Standard library\n"))
+        finally:
+            shutil.rmtree(folder, True)
 
     def test_wraps_long_from_imports(self):
         result, _ = organize(
