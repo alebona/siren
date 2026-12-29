@@ -235,6 +235,46 @@ class TestOrganizeImports(unittest.TestCase):
         finally:
             shutil.rmtree(root, True)
 
+    def _sections_in(self, files, target, source):
+        """The import groups of `target` in a project with these files."""
+        root = tempfile.mkdtemp()
+        try:
+            for name in files + [target]:
+                path = os.path.join(root, *name.split("/"))
+                if not os.path.isdir(os.path.dirname(path)):
+                    os.makedirs(os.path.dirname(path))
+                open(path, "w").close()
+            path = os.path.join(root, *target.split("/"))
+            text, _ = imports.organize(
+                source, imports.source_roots(path, root), nearby=imports.nearby_folders(path, root))
+            return text.strip().split("\n\n")
+        finally:
+            shutil.rmtree(root, True)
+
+    def test_apps_of_the_project_wherever_they_are(self):
+        source = "from apps.cauth.models import User\nimport nolib\n"
+        for files, target in [
+            (["manage.py", "src/apps/cauth/models.py"], "src/apps/cauth/views.py"),
+            (["manage.py", "config/__init__.py", "src/apps/cauth/models.py"], "config/urls.py"),
+            (["back/requirements.txt", "back/apps/cauth/models.py"], "back/apps/cauth/views.py"),
+            (["back/manage.py", "back/apps/cauth/models.py"], "scratch.py"),
+        ]:
+            self.assertEqual(
+                self._sections_in(files, target, source),
+                ["import nolib", "from apps.cauth.models import User"], (files, target))
+
+    def test_apps_folder_added_to_sys_path_by_the_settings(self):
+        files = ["manage.py", "config/__init__.py", "apps/cauth/models.py"]
+        self.assertEqual(
+            self._sections_in(files, "config/urls.py", "from cauth.models import User\nimport nolib\n"),
+            ["import nolib", "from cauth.models import User"])
+
+    def test_a_module_inside_a_package_does_not_hide_a_library(self):
+        files = ["manage.py", "shop/__init__.py", "shop/nolib.py", "shop/api/__init__.py"]
+        self.assertEqual(
+            self._sections_in(files, "shop/api/views.py", "from shop import x\nimport nolib\n"),
+            ["import nolib", "from shop import x"])
+
 
 if __name__ == "__main__":
     unittest.main()

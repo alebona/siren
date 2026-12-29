@@ -61,6 +61,7 @@ def op_organize_imports(args):
         int(args.get("line_length", 79)),
         headings=args.get("headings"),
         strip_headings=args.get("strip_headings", ()),
+        nearby=imports.nearby_folders(args.get("path"), args.get("workspace")),
     )
     return {"text": text, "changed": text != args["text"], "reason": reason}
 

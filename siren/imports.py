@@ -177,7 +177,72 @@ def source_roots(path, workspace=None):
     return roots
 
 
-def _section(module, stdlib, local):
+_NOT_SOURCE = ("venv", "env", "node_modules", "site-packages", "__pycache__")
+
+
+def _project_top(folder, workspace):
+    """The project's outermost folder above `folder`: the workspace when it is
+    inside it, else the Git repository, else the nearest one with a file that
+    marks a Python project. None when nothing tells."""
+    marked = None
+    probe = folder
+    while True:
+        if workspace and os.path.normcase(probe) == os.path.normcase(os.path.abspath(workspace)):
+            return probe
+        if os.path.exists(os.path.join(probe, ".git")):
+            return probe
+        if marked is None and any(os.path.exists(os.path.join(probe, name)) for name in
+                                  ("manage.py", "pyproject.toml", "setup.py", "requirements.txt")):
+            marked = probe
+        parent = os.path.dirname(probe)
+        if parent == probe:
+            return marked
+        probe = parent
+
+
+def nearby_folders(path, workspace=None):
+    """
+    Other folders of the project that may be on sys.path (src/, or apps/ added
+    by the Django settings): the ones from the file up to the project's top,
+    and those directly inside them. Packages don't count: what is inside one
+    isn't imported by its bare name.
+    """
+    tops = [os.path.abspath(workspace)] if workspace else []
+    if path:
+        probe = os.path.dirname(os.path.abspath(path))
+        top = _project_top(probe, workspace)
+        while top and probe != top:
+            tops.append(probe)
+            probe = os.path.dirname(probe)
+        if top:
+            tops.append(top)
+    folders = []
+    for top in tops:
+        try:
+            inside = [os.path.join(top, name) for name in sorted(os.listdir(top))
+                      if not name.startswith(".") and name not in _NOT_SOURCE]
+        except OSError:
+            continue
+        for folder in [top] + [f for f in inside if os.path.isdir(f)]:
+            if folder not in folders and not os.path.exists(os.path.join(folder, "__init__.py")) \
+                    and not os.path.exists(os.path.join(folder, "pyvenv.cfg")):
+                folders.append(folder)
+    return folders
+
+
+def _has_module(folder, module):
+    target = os.path.join(folder, *module.split("."))
+    if os.path.isfile(target + ".py"):
+        return True
+    return os.path.isdir(target) and any(name.endswith(".py") for name in os.listdir(target))
+
+
+def _is_installed(module):
+    return any(_has_module(folder, module) for folder in sys.path
+               if folder.rstrip("/\\").endswith(("site-packages", "dist-packages")))
+
+
+def _section(module, stdlib, local, nearby=()):
     if module == "__future__":
         return FUTURE
     if module.startswith("."):
@@ -186,6 +251,9 @@ def _section(module, stdlib, local):
     if top in stdlib:
         return STDLIB_SECTION
     if top in local:
+        return FIRST_PARTY
+    # Less certain than `local`, so an installed package of that name wins.
+    if any(_has_module(folder, module) for folder in nearby) and not _is_installed(module):
         return FIRST_PARTY
     return THIRD_PARTY
 
@@ -310,7 +378,7 @@ def _is_dunder_assignment(stmt_tokens):
     )
 
 
-def organize(source, roots=(), line_length=79, headings=None, strip_headings=()):
+def organize(source, roots=(), line_length=79, headings=None, strip_headings=(), nearby=()):
     """
     Return (new_source, reason). new_source is `source` unchanged when the
     imports are already in order, or when reason (a short sentence) says
@@ -403,7 +471,7 @@ def organize(source, roots=(), line_length=79, headings=None, strip_headings=())
     local = _local_names(roots)
     sections = {}
     for imp in imports:
-        sections.setdefault(_section(imp.module, stdlib, local), []).append(imp)
+        sections.setdefault(_section(imp.module, stdlib, local, nearby), []).append(imp)
 
     def order(imp):
         return (_module_key(imp.module), _name_key(imp.names[0]) if imp.names else ())
@@ -495,7 +563,8 @@ def organize_file(path, workspace=None, line_length=79, write=True):
     """Organize the imports of a file on disk, keeping its encoding and line endings."""
     from .clean import _read_source  # the same encoding detection as siren-clean
     source, encoding = _read_source(path)
-    new_source, reason = organize(source, source_roots(path, workspace), line_length)
+    new_source, reason = organize(
+        source, source_roots(path, workspace), line_length, nearby=nearby_folders(path, workspace))
     if write and new_source != source:
         with io.open(path, "w", encoding=encoding, newline="") as f:
             f.write(new_source)
@@ -508,7 +577,7 @@ def main():
     paths = [a for a in args if a != "--check"]
     changed = 0
     for path in paths:
-        did, reason = organize_file(path, write=not check)
+        did, reason = organize_file(path, workspace=os.getcwd(), write=not check)
         if reason:
             print(u"! %s (%s)" % (path, reason))
         elif did:
