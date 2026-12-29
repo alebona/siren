@@ -118,6 +118,21 @@ class TestSirenCleaner(unittest.TestCase):
         os.unlink(path)
         return removed, result
 
+    def test_clean_file_drops_the_parentheses_only_where_they_change_nothing(self):
+        for source, expected in [
+            ("total = siren(x * 2)", "total = x * 2"),
+            ("total += siren(a + b, label='t')", "total += a + b"),
+            ("f(siren(a + b), k=siren(a or b))", "f(a + b, k=a or b)"),
+            ("if siren(a and b): pass", "if a and b: pass"),
+            ("total = siren(a + b) * 2", "total = (a + b) * 2"),
+            ("name = siren(a + b).real", "name = (a + b).real"),
+            ("ok = x in siren(a or b)", "ok = x in (a or b)"),
+            ("g = siren(i for i in x)", "g = (i for i in x)"),
+            ("r = siren(a +\n    b)", "r = (a +\n    b)"),
+            ("r = siren(\n    f()\n)", "r = (\n    f()\n)"),
+        ]:
+            self.assertEqual(self._clean(source + "\n")[1], expected + "\n")
+
     def test_clean_file_keeps_pass_when_removal_would_empty_a_block(self):
         removed, result = self._clean("""
             def debug_only():
