@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+
+- **Removing calls leaves no spare parentheses.** `total = siren(x * 2)` goes back to `total = x * 2`. They stay only where they matter, as in `(a + b) * 2`. A call spread over several lines no longer keeps the rest of the file from being cleaned.
+- **Organize imports finds your project's own modules in more places**: apps in `src/` or another subfolder, projects in a subfolder of the workspace, and folders the settings add to `sys.path`. They used to land with the third party ones.
+- `python -m siren.imports --comments en|pt|es` writes the comment above each group, as `siren.imports.sectionComments` does in the editor. Files that already have them keep them.
+
 ## 1.6.1
 
 - **Your `CLAUDE.md` stays yours.** **Set up for AI assistants** now writes its instructions to a `SIREN.md` of its own, much more detailed than before: the workflow, every call and command, Django, tests and notebooks, secrets, and what to do when something doesn't work. Claude Code, Cursor and Copilot find it through a small file in their own rules folder (`.claude/rules/`, `.cursor/rules/`, `.github/instructions/`). `AGENTS.md` gets a few lines only if you pick it.
