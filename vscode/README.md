@@ -54,7 +54,7 @@ Starting a server some other way (your own terminal, a run script, Flask, FastAP
 
 **AI assistants.** **Set up for AI assistants** teaches Claude Code, Cursor, Copilot and other agents to check code with `siren(x)` instead of guessing, read the values with `python -m siren.values`, and remove every call before they finish. The instructions go in a `SIREN.md` of their own, and your `CLAUDE.md` isn't touched: each assistant finds them through a small file in its own rules folder.
 
-If you allow it, the assistant can also read from Siren directly, through a local MCP server: the captured values, code quality problems, your snippets, and the names of keys missing from `.env`. It is off until you say yes, needs no account and opens no port. What the assistant reads goes to the company that runs it, so Siren hides what looks like a password, token or key; a secret in a variable with an ordinary name can still get through, and what your code prints in a terminal the assistant uses isn't hidden. **Siren: Turn Off for AI Assistants** removes everything it added.
+If you allow it, the assistant can also read from Siren directly, through a local MCP server: the captured values, code quality problems, your snippets, and the names of keys missing from `.env`. It is off until you say yes, needs no account and opens no port. What the assistant reads goes to the company that runs it, so what looks like a password, token or key is hidden before it is saved; a secret in a variable with an ordinary name can still get through, and what your code prints in a terminal the assistant uses isn't hidden. **Siren: Turn Off for AI Assistants** removes everything it added.
 
 ## Bonus tools
 
@@ -71,7 +71,7 @@ Small helpers for the rest of the day, all in the Siren sidebar:
 
 The extension adds its bundled `siren` package to `PYTHONPATH` for integrated terminals opened after it starts (including **Run current file**) and for Python debug sessions. A `sitecustomize` module then registers `siren` as a builtin, so calls work without the import; any `sitecustomize` your environment already has still runs. Terminals that were already open don't get it: open a new one.
 
-**Everywhere else** (servers started outside VS Code, external terminals, scripts an AI assistant runs): **Enable everywhere** adds a small `.pth` file to the project's interpreter, so every program it runs gets `siren()` and reports to the editor. **Siren: Disable for This Python Environment** removes it. Machines without the extension (CI, production) never get the runtime, so remove the calls before you ship.
+**Everywhere else** (servers started outside VS Code, external terminals, scripts an AI assistant runs): **Enable everywhere** adds a small `.pth` file to the project's interpreter, so every program it runs gets `siren()` and reports to the editor. **Siren: Disable for This Python Environment** removes it. Machines without the extension (CI, production) never get the runtime, so remove the calls before you ship. If Siren does end up on a server that an environment variable marks as production, it turns itself off.
 
 **Pylance** doesn't know that `siren` is a builtin at run time and underlines calls made without an import. Siren offers to add a `__builtins__.pyi` to the project root (or `Ctrl+.` on the underline), which is how Pylance and Pyright learn about extra builtins.
 

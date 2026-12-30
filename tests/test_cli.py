@@ -32,17 +32,12 @@ class TestCli(unittest.TestCase):
         output, code = self._run(["--help"])
         self.assertIsNone(code)
         self.assertIn("siren-scaffold", output)
-        self.assertIn("siren-login", output)
+        self.assertNotIn("siren-login", output)
 
     def test_filter_by_category(self):
-        output, code = self._run(["pro"])
+        output, code = self._run(["quality"])
         self.assertIsNone(code)
-        self.assertIn("siren-login", output)
-        self.assertIn("siren-events", output)
-        self.assertNotIn("CLI productivity", output)
-
-    def test_category_filter_does_not_match_productivity_substring(self):
-        output, code = self._run(["pro"])
+        self.assertIn("siren-quality", output)
         self.assertNotIn("CLI productivity", output)
 
     def test_filter_by_command_name(self):

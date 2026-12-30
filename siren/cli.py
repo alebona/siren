@@ -34,20 +34,14 @@ COMMANDS = [
     ("siren.patch_requests", "http", "log every call made through the requests library"),
     ("siren.patch_httpx", "http", "log every call made through the httpx library"),
     ("siren-quality", "quality", "local checks: dead code, lint issues, cyclomatic complexity"),
-    ("siren-login", "pro", "pro account: signup, upgrade, team invites, webhook notifications"),
-    ("siren-events", "pro", "browse exceptions captured via siren.report() (pro tier)"),
-    ("siren.profile", "pro", "time a function and upload samples for bottleneck tracking (pro tier)"),
-    ("siren.profile_block", "pro", "time a block of code and upload samples for bottleneck tracking (pro tier)"),
-    ("siren-perf", "pro", "rank bottlenecks and browse samples captured via siren.profile() (pro tier)"),
 ]
 
-CATEGORY_ORDER = ["debug", "productivity", "http", "quality", "pro"]
+CATEGORY_ORDER = ["debug", "productivity", "http", "quality"]
 CATEGORY_LABELS = {
     "debug": "Debug & profiling",
     "productivity": "CLI productivity",
     "http": "API / HTTP",
     "quality": "Code quality",
-    "pro": "Pro tier",
 }
 
 
@@ -89,7 +83,7 @@ def main():
         safe_print("")
 
     safe_print("Run any command with --help for its full usage (e.g. siren-scaffold --help).")
-    safe_print("Filter this list: siren <category|command> (e.g. siren pro, siren snippet).")
+    safe_print("Filter this list: siren <category|command> (e.g. siren http, siren snippet).")
 
 
 if __name__ == "__main__":

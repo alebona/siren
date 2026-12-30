@@ -1,18 +1,49 @@
-// Pure .env helpers (no vscode API), mirroring siren/envtool.py's parsing:
-// blank lines and comments are skipped, the key is what comes before "=".
+// Pure .env helpers (no vscode API). A value can take several lines, as
+// private keys do: none of those lines may be taken for a key.
+
+/** 0-based line of each definition, in order; a repeated key appears again. */
+function definitions(text: string): EnvKey[] {
+  const found: EnvKey[] = [];
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const match = /^\s*(?:export\s+)?([A-Za-z_][\w.-]*)\s*=\s*(.*)$/.exec(lines[i]);
+    if (!match || isBase64End(lines[i].trim())) {
+      continue;
+    }
+    const [, key, value] = match;
+    found.push({ key, line: i });
+    const quote = /^["'`]/.exec(value)?.[0];
+    const end = quote && !closes(value.slice(1), quote)
+      ? (line: string) => closes(line, quote)
+      : value.includes("-----BEGIN") && !value.includes("-----END")
+        ? (line: string) => line.includes("-----END")
+        : undefined;
+    if (end) {
+      const last = lines.findIndex((line, n) => n > i && end(line));
+      if (last < 0) {
+        break; // never closed: nothing below can be trusted to be a name
+      }
+      i = last;
+    }
+  }
+  return found;
+}
+
+function closes(text: string, quote: string): boolean {
+  return text.replace(/\\./g, "").includes(quote);
+}
+
+/** "MIIEvQIBADANBg...==": the last line of an encoded key, not `NAME=`. */
+function isBase64End(line: string): boolean {
+  return /^[A-Za-z0-9+/]{16,}={1,2}$/.test(line) && /[a-z]/.test(line) && /[A-Z]/.test(line);
+}
 
 /** Key -> 0-based line of its first definition. */
 export function parseEnvKeys(text: string): Map<string, number> {
   const keys = new Map<string, number>();
-  const lines = text.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line || line.startsWith("#") || !line.includes("=")) {
-      continue;
-    }
-    const key = line.split("=", 1)[0].trim().replace(/^export\s+/, "");
-    if (key && !keys.has(key)) {
-      keys.set(key, i);
+  for (const { key, line } of definitions(text)) {
+    if (!keys.has(key)) {
+      keys.set(key, line);
     }
   }
   return keys;
@@ -39,20 +70,11 @@ export function envDrift(exampleText: string, envText: string): EnvDrift {
 }
 
 /**
- * A .env.example built from a .env: same comments, blank lines and keys, with
- * every value removed so no secret is copied into a file that gets committed.
+ * A .env.example built from a .env: the names of its keys and nothing else.
+ * Comments stay out too, because an old password is often left in one.
  */
 export function exampleFromEnv(envText: string): string {
-  return envText
-    .split(/(\r?\n)/)
-    .map((part) => {
-      const trimmed = part.trim();
-      if (!trimmed || trimmed.startsWith("#") || !part.includes("=")) {
-        return part;
-      }
-      return part.slice(0, part.indexOf("=") + 1).trimStart();
-    })
-    .join("");
+  return [...parseEnvKeys(envText).keys()].map((key) => `${key}=\n`).join("");
 }
 
 /** Text to append to a file so it ends with `KEY=` on its own line. */

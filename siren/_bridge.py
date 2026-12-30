@@ -16,7 +16,7 @@ import json
 import os
 import sys
 
-from . import account, http_client, quality, scaffold, snippets
+from . import http_client, quality, scaffold, snippets
 
 
 def _quality_file(path, threshold):
@@ -61,6 +61,7 @@ def op_organize_imports(args):
         int(args.get("line_length", 79)),
         headings=args.get("headings"),
         strip_headings=args.get("strip_headings", ()),
+        nearby=imports.nearby_folders(args.get("path"), args.get("workspace")),
     )
     return {"text": text, "changed": text != args["text"], "reason": reason}
 
@@ -155,78 +156,6 @@ def op_http_remove(args):
         os.remove(path)
         return True
     return False
-
-
-def op_account_status(args):
-    creds = account.load_credentials()
-    if creds is None:
-        return {"logged_in": False}
-    status = account.validate() or {}
-    return {"logged_in": True, "email": creds.get("email"), "status": status}
-
-
-def op_account_signup(args):
-    return account.signup(args["email"])
-
-
-def op_account_use_key(args):
-    return account.use_key(args["api_key"])
-
-
-def op_account_logout(args):
-    return account.clear_credentials()
-
-
-def op_account_upgrade(args):
-    return account.upgrade(args.get("currency") or None)
-
-
-def op_account_currency(args):
-    return account.detect_currency()
-
-
-def op_account_invite(args):
-    return account.invite(args["email"])
-
-
-def op_account_webhook(args):
-    return account.set_webhook(args.get("url", ""))
-
-
-def _pro_get(path):
-    creds = account.load_credentials()
-    if creds is None:
-        raise RuntimeError("not logged in")
-    result = account._send(
-        creds["api_url"], "GET", creds["api_url"] + path,
-        headers={"Authorization": "Bearer {}".format(creds["api_key"])},
-    )
-    if result["status"] != 200:
-        raise RuntimeError("{} {}".format(result["status"], result["body"]))
-    return json.loads(result["body"])
-
-
-def op_events_list(args):
-    return _pro_get("/events")
-
-
-def op_events_show(args):
-    return _pro_get("/events/{}".format(int(args["id"])))
-
-
-def op_perf_top(args):
-    return _pro_get("/metrics/top?hours={}&limit={}".format(int(args.get("hours", 24)), int(args.get("limit", 20))))
-
-
-def op_perf_list(args):
-    path = "/metrics/list?limit={}".format(int(args.get("limit", 50)))
-    if args.get("name"):
-        try:
-            from urllib.parse import quote
-        except ImportError:  # Python 2
-            from urllib import quote
-        path += "&name={}".format(quote(args["name"]))
-    return _pro_get(path)
 
 
 OPS = dict((name[3:], fn) for name, fn in globals().items() if name.startswith("op_"))

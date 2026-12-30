@@ -18,12 +18,15 @@ import time
 
 from ._cli import banner
 from ._output import safe_print
+from .core import _is_on
 
 _original_requests_request = None
 _original_httpx_request = None
 
 
 def _log(method, url, status_code, elapsed):
+    if not _is_on():
+        return
     safe_print(banner("HTTP", "{} {} -> {} ({:.3f}s)".format(method, url, status_code, elapsed)))
 
 

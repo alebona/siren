@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [0.9.0] - 2026-12-30
+
+### Security
+- What looks like a password, token, key or personal document is hidden before a value is written to the editor's file. The terminal still shows it.
+- Siren turns itself off when an environment variable says it is in production (`SIREN_ENABLED=1` keeps it on).
+- `siren-http` sends credentials only to the site they were meant for, accepts only `http` and `https` addresses, and saves requests in files only the user can read.
+- Names of snippets and saved requests can't point outside their folder.
+
+### Removed
+- `siren-login`, `siren-events` and `siren-perf`: their online service is closed. `siren.report()`, `siren.profile()`, `siren.profile_block()` and `siren.perf_flush()` stay, doing nothing, so code that has them runs.
+
+---
+
 ## [0.8.1] - 2026-09-24
 
 ### Fixed

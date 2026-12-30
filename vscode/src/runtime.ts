@@ -2,6 +2,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 
+import { rememberFolder, setProjects } from "./installed";
+
 export const EVENTS_ENV = "SIREN_VSCODE_EVENTS";
 
 /**
@@ -18,6 +20,8 @@ export class Runtime implements vscode.Disposable {
    */
   readonly stableRuntimeDir: string;
   readonly eventsFile: string;
+  /** Project folder -> its events file, for programs started outside VS Code. */
+  readonly projectsFile: string;
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor(private readonly context: vscode.ExtensionContext) {
@@ -40,7 +44,14 @@ export class Runtime implements vscode.Disposable {
     const storage = (context.storageUri ?? context.globalStorageUri).fsPath;
     fs.mkdirSync(storage, { recursive: true });
     this.eventsFile = path.join(storage, "events.jsonl");
-    fs.writeFileSync(this.eventsFile, "");
+    this.clearEvents();
+    this.projectsFile = path.join(context.globalStorageUri.fsPath, "projects.json");
+    const folders = () => (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === "file").map((f) => f.uri.fsPath);
+    setProjects(this.projectsFile, folders(), this.eventsFile);
+    this.disposables.push(
+      vscode.workspace.onDidChangeWorkspaceFolders(() => setProjects(this.projectsFile, folders(), this.eventsFile)),
+    );
+    rememberFolder(context.extensionPath, context.globalStorageUri.fsPath);
 
     this.applyTerminalEnv();
     this.disposables.push(
@@ -62,6 +73,12 @@ export class Runtime implements vscode.Disposable {
     for (const type of ["debugpy", "python"]) {
       this.disposables.push(vscode.debug.registerDebugConfigurationProvider(type, provider));
     }
+  }
+
+  /** Forget the captured values. The file belongs to this user alone. */
+  clearEvents(): void {
+    fs.writeFileSync(this.eventsFile, "", { mode: 0o600 });
+    fs.chmodSync(this.eventsFile, 0o600);
   }
 
   /** Environment that makes the runtime importable, merged with an existing PYTHONPATH. */
@@ -91,6 +108,11 @@ export class Runtime implements vscode.Disposable {
   }
 
   dispose(): void {
+    try {
+      this.clearEvents(); // nothing stays behind when the editor closes
+    } catch {
+      // the folder is gone
+    }
     this.disposables.forEach((d) => d.dispose());
   }
 }

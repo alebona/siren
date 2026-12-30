@@ -213,16 +213,52 @@ def _is_simple(tokens, first, last):
     return True
 
 
+# What can come before and after a whole expression, so that parentheses
+# around it change nothing: `total = (a + b)`, `f((a + b), 1)`.
+_BEFORE_WHOLE = ("=", "+=", "-=", "*=", "/=", "//=", "%=", "**=", "@=", "&=", "|=", "^=", ">>=", "<<=",
+                 "(", "[", ",", ":", "return", "assert")
+_AFTER_WHOLE = (")", "]", "}", ",", ";")
+
+
+def _stands_alone(tokens, index, open_index, close_index, arg_last):
+    """The call is a whole expression by itself, so a compound argument can
+    lose its parentheses too. Only on one line: without them, an expression
+    spread over several would end at the first."""
+    if tokens[index][2][0] != tokens[close_index][3][0]:
+        return False
+    depth = 0
+    for k in range(open_index + 1, arg_last + 1):
+        kind, value = tokens[k][0], tokens[k][1]
+        if kind == tokenize.OP and value in "([{":
+            depth += 1
+        elif kind == tokenize.OP and value in ")]}":
+            depth -= 1
+        elif depth == 0 and value in ("for", "yield", ":=", "="):
+            return False  # siren(i for i in x), siren(n := 1): these need theirs
+    before = _significant(tokens, index, -1)
+    after = _significant(tokens, close_index, 1)
+    value = tokens[before][1] if before is not None else None
+    if after is None or tokens[after][0] in (tokenize.NEWLINE, tokenize.ENDMARKER):
+        return value in _BEFORE_WHOLE
+    if tokens[after][1] == ":":
+        return value in ("if", "elif", "while")
+    return value in _BEFORE_WHOLE and tokens[after][1] in _AFTER_WHOLE
+
+
 def _plan_unwrap(tokens, index, open_index, close_index, plan):
     """
     siren(...) inside an expression returns its single positional argument,
     so keep that: `total = siren(compute(), label="x")` -> `total = compute()`.
-    A compound argument keeps its parentheses: `siren(a + b).real` ->
-    `(a + b).real`.
+    A compound argument keeps its parentheses where they matter:
+    `siren(a + b).real` -> `(a + b).real`.
     """
     comma = _top_level_comma(tokens, open_index, close_index)
     arg_last = _significant(tokens, comma if comma is not None else close_index, -1)
-    simple = _is_simple(tokens, open_index + 1, arg_last)
+    simple = _is_simple(tokens, open_index + 1, arg_last) \
+        or _stands_alone(tokens, index, open_index, close_index, arg_last)
+    if tokens[_significant(tokens, open_index, 1)][2][0] != tokens[index][2][0] \
+            or tokens[arg_last][3][0] != tokens[close_index][2][0]:
+        simple = False  # the parentheses hold together an argument on lines of its own
     row, col = tokens[index][2]
     head = (row, col, tokens[open_index][3][1] if simple else tokens[open_index][2][1])  # "siren(" or "siren"
     tail_from = tokens[arg_last][3]

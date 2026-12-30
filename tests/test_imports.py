@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import io
 import os
 import shutil
 import tempfile
@@ -139,6 +140,28 @@ class TestOrganizeImports(unittest.TestCase):
         switched, _ = organize(result, headings=pt, strip_headings=["Standard library", "Third party"])
         self.assertEqual(switched, u"# Biblioteca padrão\nimport os\n\n# Terceiros\nimport django\n")
 
+    def test_file_with_group_comments_on_request_and_kept_after(self):
+        folder = tempfile.mkdtemp()
+        try:
+            path = os.path.join(folder, "views.py")
+
+            def run(text, **options):
+                with io.open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+                imports.organize_file(path, **options)
+                with io.open(path, encoding="utf-8") as f:
+                    return f.read()
+
+            plain = u"import nolib\nimport os\n"
+            with_comments = u"# Biblioteca padr\xe3o\nimport os\n\n# Terceiros\nimport nolib\n"
+            self.assertEqual(run(plain), u"import os\n\nimport nolib\n")
+            self.assertEqual(run(plain, comments="pt"), with_comments)
+            self.assertEqual(run(with_comments), with_comments)
+            self.assertEqual(run(with_comments + u"import abc\n"), with_comments.replace(u"import os", u"import abc\nimport os"))
+            self.assertTrue(run(with_comments, comments="en").startswith(u"# Standard library\n"))
+        finally:
+            shutil.rmtree(folder, True)
+
     def test_wraps_long_from_imports(self):
         result, _ = organize(
             "from django.http import HttpResponse, JsonResponse, HttpResponseRedirect, Http404\n",
@@ -234,6 +257,46 @@ class TestOrganizeImports(unittest.TestCase):
             self.assertIn(os.path.join(root, "src"), roots)
         finally:
             shutil.rmtree(root, True)
+
+    def _sections_in(self, files, target, source):
+        """The import groups of `target` in a project with these files."""
+        root = tempfile.mkdtemp()
+        try:
+            for name in files + [target]:
+                path = os.path.join(root, *name.split("/"))
+                if not os.path.isdir(os.path.dirname(path)):
+                    os.makedirs(os.path.dirname(path))
+                open(path, "w").close()
+            path = os.path.join(root, *target.split("/"))
+            text, _ = imports.organize(
+                source, imports.source_roots(path, root), nearby=imports.nearby_folders(path, root))
+            return text.strip().split("\n\n")
+        finally:
+            shutil.rmtree(root, True)
+
+    def test_apps_of_the_project_wherever_they_are(self):
+        source = "from apps.cauth.models import User\nimport nolib\n"
+        for files, target in [
+            (["manage.py", "src/apps/cauth/models.py"], "src/apps/cauth/views.py"),
+            (["manage.py", "config/__init__.py", "src/apps/cauth/models.py"], "config/urls.py"),
+            (["back/requirements.txt", "back/apps/cauth/models.py"], "back/apps/cauth/views.py"),
+            (["back/manage.py", "back/apps/cauth/models.py"], "scratch.py"),
+        ]:
+            self.assertEqual(
+                self._sections_in(files, target, source),
+                ["import nolib", "from apps.cauth.models import User"], (files, target))
+
+    def test_apps_folder_added_to_sys_path_by_the_settings(self):
+        files = ["manage.py", "config/__init__.py", "apps/cauth/models.py"]
+        self.assertEqual(
+            self._sections_in(files, "config/urls.py", "from cauth.models import User\nimport nolib\n"),
+            ["import nolib", "from cauth.models import User"])
+
+    def test_a_module_inside_a_package_does_not_hide_a_library(self):
+        files = ["manage.py", "shop/__init__.py", "shop/nolib.py", "shop/api/__init__.py"]
+        self.assertEqual(
+            self._sections_in(files, "shop/api/views.py", "from shop import x\nimport nolib\n"),
+            ["import nolib", "from shop import x"])
 
 
 if __name__ == "__main__":

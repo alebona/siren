@@ -163,5 +163,7 @@
   "{0} siren() call": "{0} chamada siren()",
   "{0} siren() calls": "{0} chamadas siren()",
   "{0} {1}: JSON body": "{0} {1}: corpo JSON",
-  "{0}/{1} files": "{0}/{1} arquivos"
+  "{0}/{1} files": "{0}/{1} arquivos",
+  "Saved as plain text on this computer. Don't put real passwords or keys in it.": "Salvo como texto simples neste computador. Não coloque senhas nem chaves de verdade.",
+  "Add to .gitignore": "Adicionar ao .gitignore"
 }

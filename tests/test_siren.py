@@ -118,6 +118,21 @@ class TestSirenCleaner(unittest.TestCase):
         os.unlink(path)
         return removed, result
 
+    def test_clean_file_drops_the_parentheses_only_where_they_change_nothing(self):
+        for source, expected in [
+            ("total = siren(x * 2)", "total = x * 2"),
+            ("total += siren(a + b, label='t')", "total += a + b"),
+            ("f(siren(a + b), k=siren(a or b))", "f(a + b, k=a or b)"),
+            ("if siren(a and b): pass", "if a and b: pass"),
+            ("total = siren(a + b) * 2", "total = (a + b) * 2"),
+            ("name = siren(a + b).real", "name = (a + b).real"),
+            ("ok = x in siren(a or b)", "ok = x in (a or b)"),
+            ("g = siren(i for i in x)", "g = (i for i in x)"),
+            ("r = siren(a +\n    b)", "r = (a +\n    b)"),
+            ("r = siren(\n    f()\n)", "r = (\n    f()\n)"),
+        ]:
+            self.assertEqual(self._clean(source + "\n")[1], expected + "\n")
+
     def test_clean_file_keeps_pass_when_removal_would_empty_a_block(self):
         removed, result = self._clean("""
             def debug_only():
@@ -764,19 +779,20 @@ class TestTraceKeepsFunctionIdentity(unittest.TestCase):
                 asyncio.run(boom())
         self.assertIn("Exception in boom -> ValueError: nope", out.getvalue())
 
-    def test_profile_keeps_name_and_awaits_async(self):
-        import asyncio
-        from siren import perf
+    def test_removed_online_calls_leave_the_code_working(self):
+        from siren import siren
 
-        @perf.profile
-        async def slow():
-            return 5
+        @siren.profile
+        def one():
+            return 1
 
-        with mock.patch.object(perf, "_record") as record:
-            self.assertEqual(asyncio.run(slow()), 5)
-        self.assertEqual(slow.__name__, "slow")
-        self.assertEqual(record.call_args[0][0], "slow")
-        self.assertTrue(record.call_args[0][2])  # ok=True
+        @siren.profile(label="x", min_duration_ms=5)
+        def two():
+            return 2
+
+        with mock.patch("sys.stdout", new_callable=io.StringIO):
+            with siren.profile_block("b"):
+                self.assertEqual((one(), two(), siren.report()), (1, 2, None))
 
 
 class TestMessagesPointAtUserCode(unittest.TestCase):

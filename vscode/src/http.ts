@@ -142,7 +142,7 @@ export class RequestsView
     const save = vscode.l10n.t("Save request");
     const choice = await vscode.window.showInformationMessage(`Siren: ${method} ${spec.url}`, save);
     if (choice === save) {
-      const name = await vscode.window.showInputBox({ title: vscode.l10n.t("Save request as"), validateInput: validateName });
+      const name = await vscode.window.showInputBox({ title: vscode.l10n.t("Save request as"), prompt: vscode.l10n.t("Saved as plain text on this computer. Don't put real passwords or keys in it."), validateInput: validateName });
       if (name) {
         await callBridge(this.runtime, "http_save", { name, ...spec });
         this.changed.fire();

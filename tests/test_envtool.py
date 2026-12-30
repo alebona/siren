@@ -44,6 +44,12 @@ class TestEnvTool(unittest.TestCase):
         self.assertEqual(result["missing_in_env"], [])
         self.assertEqual(result["missing_in_example"], [])
 
+    def test_lines_of_a_long_value_are_not_keys(self):
+        pem = "-----BEGIN PRIVATE KEY-----\nMIIFicticioLinhaDois==\nab=cd\n-----END PRIVATE KEY-----"
+        for quote in ('"', "'", ""):
+            env = self._write(".env", "A=1\nKEY={0}{1}{0}\nexport B='x'\n".format(quote, pem))
+            self.assertEqual(envtool.diff(env, env)["env_keys"], {"A", "KEY", "B"})
+
     def test_diff_returns_none_for_missing_file(self):
         env = self._write(".env", "FOO=1\n")
         result = envtool.diff(os.path.join(self.tmpdir, "nope.example"), env)

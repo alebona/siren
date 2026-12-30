@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.3
+
+A release about privacy. Updating is recommended.
+
+- **What looks like a password, token or key is hidden before it is saved**, in the editor too, as `[hidden by Siren]`. Your own terminal still shows the real value. Many more names and key formats are recognized, and e-mails, CPF and card numbers are saved only in part. A secret in a variable with an ordinary name can still get through. `--show-secrets` is gone.
+- **A new `.env.example` has only the names of the keys.** Values that take several lines and comments stay out.
+- **Siren turns itself off in production**, when an environment variable such as `DJANGO_ENV=production` says so. `SIREN_ENABLED=1` keeps it on, `SIREN_ENABLED=0` turns it off anywhere.
+- With **Enable everywhere**, the values of each project go only to that project's window and assistant.
+- Captured values are erased when the editor closes, the file has a size limit, and only you can read it. Uninstalling Siren also removes what **Enable everywhere** added.
+- Requests send credentials only to the site they were meant for, even when it redirects.
+- Setting up AI assistants offers to add the connection files, which hold paths of your computer, to `.gitignore`.
+- `siren.report()` and `siren.profile()` no longer do anything: their online service is closed. Code that still has them keeps working.
+
+## 1.6.2
+
+- **Removing calls leaves no spare parentheses.** `total = siren(x * 2)` goes back to `total = x * 2`. They stay only where they matter, as in `(a + b) * 2`. A call spread over several lines no longer keeps the rest of the file from being cleaned.
+- **Organize imports finds your project's own modules in more places**: apps in `src/` or another subfolder, projects in a subfolder of the workspace, and folders the settings add to `sys.path`. They used to land with the third party ones.
+- `python -m siren.imports --comments en|pt|es` writes the comment above each group, as `siren.imports.sectionComments` does in the editor. Files that already have them keep them.
+
 ## 1.6.1
 
 - **Your `CLAUDE.md` stays yours.** **Set up for AI assistants** now writes its instructions to a `SIREN.md` of its own, much more detailed than before: the workflow, every call and command, Django, tests and notebooks, secrets, and what to do when something doesn't work. Claude Code, Cursor and Copilot find it through a small file in their own rules folder (`.claude/rules/`, `.cursor/rules/`, `.github/instructions/`). `AGENTS.md` gets a few lines only if you pick it.

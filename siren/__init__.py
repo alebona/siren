@@ -11,8 +11,8 @@ from .core import (
     diff, breakpoint_debug, memory, catch,
 )
 from .http_patch import patch_requests, unpatch_requests, patch_httpx, unpatch_httpx
-from .events import report
-from .perf import profile, profile_block, perf_flush
+from .projects import choose_events
+from .removed import report, profile, profile_block, perf_flush
 
 __all__ = [
     "siren", "trace", "info", "set_quiet", "set_logfile", "set_enabled",
@@ -57,4 +57,5 @@ def _load_pro():
             pass  # never let it break the user's program
 
 
+choose_events()
 _load_pro()

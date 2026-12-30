@@ -2,11 +2,19 @@ import * as assert from "node:assert/strict";
 import { test } from "node:test";
 import { appendKeyText, envDrift, exampleFromEnv, parseEnvKeys } from "../envFile";
 
-test("exampleFromEnv keeps keys and comments but drops every value", () => {
+test("exampleFromEnv writes the names and nothing else", () => {
   assert.equal(
     exampleFromEnv("# database\nDB_URL=postgres://user:secret@host/db\n\nexport API_KEY = abc123\nDEBUG=\r\n"),
-    "# database\nDB_URL=\n\nexport API_KEY =\nDEBUG=\r\n",
+    "DB_URL=\nAPI_KEY=\nDEBUG=\n",
   );
+  const pem = "-----BEGIN PRIVATE KEY-----\nMIIFicticioLinhaUmX\nMIIFicticioLinhaDois==\nab=cd\n-----END PRIVATE KEY-----";
+  for (const quote of ['"', "'", ""]) {
+    const text = `# OLD_PASSWORD=hunter2\nA=1\nKEY=${quote}${pem}${quote}\nB="it\\"s"\nC='x\ny=1'\nD=\n`;
+    assert.equal(exampleFromEnv(text), "A=\nKEY=\nB=\nC=\nD=\n");
+    assert.deepEqual([...parseEnvKeys(text).keys()], ["A", "KEY", "B", "C", "D"]);
+  }
+  assert.equal(exampleFromEnv('A=1\nKEY="never closed\nsecret=1\n'), "A=\nKEY=\n");
+  assert.equal(exampleFromEnv("MIIFicticioLinhaDois==\nDATABASECONNECTION=\n"), "DATABASECONNECTION=\n");
 });
 
 test("parseEnvKeys skips comments and blanks, keeps first line, strips export", () => {

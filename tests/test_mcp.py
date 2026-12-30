@@ -180,13 +180,13 @@ class TestMcp(unittest.TestCase):
 
 
 class TestValuesHidesSecrets(unittest.TestCase):
-    def test_hidden_unless_asked(self):
+    def test_always_hidden(self):
         fd, path = tempfile.mkstemp()
         self.addCleanup(os.remove, path)
         with io.open(fd, "w", encoding="utf-8") as f:
             f.write(json.dumps(event("password", "hunter2")) + u"\n")
         with mock.patch.dict(os.environ, {"SIREN_VSCODE_EVENTS": path}):
-            for args, shown in (([], False), (["--json"], False), (["--show-secrets"], True)):
+            for args in ([], ["--json"]):
                 with mock.patch("sys.stdout", new_callable=io.StringIO) as out:
                     values.main(args)
-                self.assertEqual("hunter2" in out.getvalue(), shown, args)
+                self.assertNotIn("hunter2", out.getvalue(), args)

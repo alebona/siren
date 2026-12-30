@@ -28,7 +28,7 @@ import sys
 from datetime import datetime
 
 from ._cli import banner
-from ._output import safe_print
+from ._output import checked_name, private_dir, safe_print, write_private
 
 try:
     text_type = unicode  # Python 2
@@ -47,14 +47,11 @@ except ImportError:
 
 
 def _snippets_dir():
-    path = os.path.join(os.path.expanduser("~"), ".siren", "snippets")
-    if not os.path.isdir(path):
-        os.makedirs(path)
-    return path
+    return private_dir(os.path.join(os.path.expanduser("~"), ".siren", "snippets"))
 
 
 def _snippet_path(name):
-    return os.path.join(_snippets_dir(), "{}.txt".format(name))
+    return os.path.join(_snippets_dir(), "{}.txt".format(checked_name(name)))
 
 
 def _index_path():
@@ -74,10 +71,7 @@ def _load_index():
 
 def _save_index(index):
     content = json.dumps(index, indent=2, sort_keys=True)
-    if not isinstance(content, text_type):
-        content = content.decode("utf-8")
-    with io.open(_index_path(), "w", encoding="utf-8") as f:
-        f.write(content)
+    write_private(_index_path(), content)
 
 
 def _write_text_file(path, content):
@@ -261,7 +255,12 @@ def import_snippets(path, force=False):
     skipped = []
 
     for name, entry in data.items():
-        if os.path.exists(_snippet_path(name)) and not force:
+        try:
+            exists = os.path.exists(_snippet_path(name))
+        except ValueError:  # a path instead of a name
+            skipped.append(name)
+            continue
+        if exists and not force:
             skipped.append(name)
             continue
 

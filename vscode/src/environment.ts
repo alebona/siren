@@ -3,10 +3,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { disconnect } from "./aiSetup";
+import { PTH_NAME, rememberPth } from "./installed";
 import { resolvePython } from "./python";
 import { Runtime } from "./runtime";
 
-const PTH_NAME = "siren-vscode.pth";
 const STATE_KEY = "siren.enabledEnvironments";
 
 // Finds where this interpreter loads .pth files from: the virtualenv's
@@ -52,10 +52,10 @@ function locate(python: string): Promise<Location> {
 /**
  * The .pth line. Python runs a .pth line that starts with "import" when it
  * starts up, so every process using this environment gets siren as a
- * builtin and reports values to this workspace's editor: terminals outside
- * VS Code, servers, task runners, scripts run by other tools.
+ * builtin and reports values to the editor of the project it runs in:
+ * terminals outside VS Code, servers, task runners, scripts run by other tools.
  */
-function pthLine(runtimeDir: string, eventsFile: string): string {
+function pthLine(runtimeDir: string, projectsFile: string): string {
   const code = [
     "import os, sys",
     `_siren_dir = ${JSON.stringify(runtimeDir)}`,
@@ -63,7 +63,7 @@ function pthLine(runtimeDir: string, eventsFile: string): string {
     // shadow the extension's runtime.
     "if os.path.isdir(_siren_dir) and _siren_dir not in sys.path:",
     "    sys.path.insert(0, _siren_dir)",
-    `os.environ.setdefault('SIREN_VSCODE_EVENTS', ${JSON.stringify(eventsFile)})`,
+    `os.environ.setdefault('SIREN_VSCODE_PROJECTS', ${JSON.stringify(projectsFile)})`,
     "try:",
     "    import siren",
     "except Exception:",
@@ -91,20 +91,25 @@ export class EnvironmentInstaller implements vscode.Disposable {
     return this.context.globalState.get<string[]>(STATE_KEY, []);
   }
 
-  /** Point every .pth this extension installed at the current runtime and workspace. */
+  /** Point every .pth this extension installed at the current runtime. */
   private refreshInstalled(): void {
     const still = this.installed().filter((file) => {
       if (!fs.existsSync(file)) {
         return false; // removed by hand, or the environment is gone
       }
       try {
-        fs.writeFileSync(file, pthLine(this.runtime.stableRuntimeDir, this.runtime.eventsFile));
+        fs.writeFileSync(file, pthLine(this.runtime.stableRuntimeDir, this.runtime.projectsFile));
       } catch {
         // read-only now: leave it as it is
       }
       return true;
     });
-    this.context.globalState.update(STATE_KEY, still);
+    void this.save(still);
+  }
+
+  private async save(files: string[]): Promise<void> {
+    rememberPth(this.context.extensionPath, files);
+    await this.context.globalState.update(STATE_KEY, files);
   }
 
   /** Returns the Python it was enabled for, or undefined if it failed (the error is shown). */
@@ -114,8 +119,8 @@ export class EnvironmentInstaller implements vscode.Disposable {
       const where = await locate(python);
       fs.mkdirSync(where.dir, { recursive: true });
       const file = path.join(where.dir, PTH_NAME);
-      fs.writeFileSync(file, pthLine(this.runtime.stableRuntimeDir, this.runtime.eventsFile));
-      await this.context.globalState.update(STATE_KEY, [...new Set([...this.installed(), file])]);
+      fs.writeFileSync(file, pthLine(this.runtime.stableRuntimeDir, this.runtime.projectsFile));
+      await this.save([...new Set([...this.installed(), file])]);
       if (!quiet) {
         const scope = where.venv ? vscode.l10n.t("this virtual environment") : vscode.l10n.t("this Python (for your user)");
         vscode.window.showInformationMessage(
@@ -138,10 +143,7 @@ export class EnvironmentInstaller implements vscode.Disposable {
       const file = path.join(where.dir, PTH_NAME);
       const existed = fs.existsSync(file);
       fs.rmSync(file, { force: true });
-      await this.context.globalState.update(
-        STATE_KEY,
-        this.installed().filter((f) => f !== file),
-      );
+      await this.save(this.installed().filter((f) => f !== file));
       // An assistant's connection runs on this Python, so it wouldn't start anymore.
       vscode.workspace.workspaceFolders?.forEach((f) => disconnect(f.uri.fsPath));
       vscode.window.showInformationMessage(
