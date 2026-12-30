@@ -115,7 +115,7 @@ siren.patch_requests()     # print every call made with requests (siren.patch_ht
 ### Don't use
 
 - `siren.breakpoint()`: it can stop and wait for someone to type.
-- `siren.report()`, `siren.profile()` and `siren.profile_block()`: they need an online account that no longer exists. To time a function, use `@siren.trace`.
+- `siren.report()`, `siren.profile()` and `siren.profile_block()`: they no longer do anything. To time a function, use `@siren.trace`.
 - `quiet=True` and `siren.set_quiet(True)`: with them nothing is captured either.
 
 ## Reading the values
@@ -199,10 +199,9 @@ Exit code 1 means that something was found. "Not used in this file" isn't proof:
 
 ## Secrets and personal data
 
-- `siren.values` and the tools hide what looks like a password, token or key, by the name of the variable or the shape of the value, as `[hidden by Siren]`. A secret in a variable with an ordinary name can still get through.
+- What looks like a password, token or key is saved as `[hidden by Siren]`, by the name of the variable or the shape of the value. The real one is never written to disk, so there is no option to show it. A secret in a variable with an ordinary name can still get through.
 - What the program prints in the terminal is **not** hidden. Never pass to `siren()` a password, a token, a whole request header, or the settings of the project.
-- Emails, document numbers and other personal data are not hidden. Capture only the field you need, or a count.
-- Don't use `--show-secrets` unless the user asks for it.
+- Emails, CPF and card numbers are saved in part (`a***@example.com`). Names, addresses, phones and other personal data are not hidden. Capture only the field you need, or a count.
 - To find out if a key is missing from `.env`, use `siren_env_missing` or `python -m siren.envtool diff`. Don't open `.env`.
 
 ## When something doesn't work
@@ -212,6 +211,7 @@ Exit code 1 means that something was found. "Not used in this file" isn't proof:
 | `NameError: name 'siren' is not defined` | Siren isn't enabled for this Python. Check that you are using the project's interpreter. If you are, ask the user to run **Siren: Set Up for AI Assistants** in VS Code |
 | `No module named 'siren'` | The same |
 | `No Siren values here: SIREN_VSCODE_EVENTS isn't set` | The same |
+| `Siren is off: ... says this is production` | An environment variable marks this as a production server. Don't turn Siren on there: run the code in development |
 | `No values captured yet` | The line never ran, or it ran in another Python (a container, a remote machine). Put a call at the start of the function, or `@siren.trace` on it |
 | Old values in the list | Run `python -m siren.values --clear` before the program |
 | The type checker or linter says `siren` is not defined | Expected. Don't add an import: the call is going away |

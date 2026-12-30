@@ -9,7 +9,7 @@ import textwrap
 import unittest
 from unittest import mock
 
-from siren import _bridge, account, http_client, snippets
+from siren import _bridge, http_client, snippets
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -109,21 +109,3 @@ class TestBridgeHttp(unittest.TestCase):
         self.assertEqual(_bridge.op_http_load({"name": "items"})["json"], {"a": 1})
         self.assertTrue(_bridge.op_http_remove({"name": "items"}))
         self.assertEqual(_bridge.op_http_list({}), [])
-
-
-class TestBridgeAccount(unittest.TestCase):
-    def test_status_when_logged_out(self):
-        with mock.patch.object(account, "load_credentials", return_value=None):
-            self.assertEqual(_bridge.op_account_status({}), {"logged_in": False})
-
-    def test_pro_get_requires_login(self):
-        with mock.patch.object(account, "load_credentials", return_value=None):
-            response = _bridge.handle({"op": "events_list"})
-        self.assertEqual(response, {"ok": False, "error": "not logged in"})
-
-    def test_perf_list_quotes_name(self):
-        creds = {"api_url": "https://api", "api_key": "k"}
-        with mock.patch.object(account, "load_credentials", return_value=creds), \
-                mock.patch.object(account, "_send", return_value={"status": 200, "body": "[]"}) as send:
-            _bridge.op_perf_list({"name": "a b&c", "limit": 5})
-        self.assertEqual(send.call_args[0][2], "https://api/metrics/list?limit=5&name=a%20b%26c")

@@ -1,5 +1,9 @@
 # Siren — Roadmap para "canivete suíço" (free + pago)
 
+> **Atualização de 30/12/2026:** o serviço online antigo (`siren-login`,
+> `siren-events`, `siren-perf`, `siren.report()` e `siren.profile()`) foi
+> encerrado e saiu do código. As menções abaixo são só histórico.
+
 > Rascunho de visão e arquitetura. Documento vivo — atualizar conforme decisões forem tomadas.
 
 ## Visão geral

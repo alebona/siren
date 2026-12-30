@@ -9,7 +9,7 @@ Module._load = function (request: string, ...rest: unknown[]) {
   return request === "vscode" ? {} : realLoad.call(this, request, ...rest);
 };
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { withInstructions, withoutInstructions, withServer, POINTER } = require("../aiSetup");
+const { withInstructions, withoutInstructions, withServer, ignoring, POINTER } = require("../aiSetup");
 Module._load = realLoad;
 
 test("adds the section to an empty file", () => {
@@ -60,4 +60,11 @@ test("a configuration file Siren can't parse is left alone", () => {
   for (const text of ["// mine\n{}", "[]", '{"mcpServers": []}']) {
     assert.equal(withServer(text, ".mcp.json", { command: "p", args: [] }), undefined, text);
   }
+});
+
+test("adds a file to .gitignore once", () => {
+  assert.equal(ignoring("", ".mcp.json"), "/.mcp.json\n");
+  assert.equal(ignoring("venv/", ".mcp.json"), "venv/\n/.mcp.json\n");
+  assert.equal(ignoring("/.mcp.json\n", ".mcp.json"), "/.mcp.json\n");
+  assert.equal(ignoring(".mcp.json", ".mcp.json"), ".mcp.json");
 });

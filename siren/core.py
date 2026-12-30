@@ -6,7 +6,6 @@ import pprint
 import functools
 import inspect
 import linecache
-import re
 import sys
 import time
 import os
@@ -127,9 +126,49 @@ def _format_timestamp():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+# Where hosting services say what they are running.
+_HOSTED = ("DYNO", "RENDER", "K_SERVICE", "AWS_LAMBDA_FUNCTION_NAME", "FLY_APP_NAME", "WEBSITE_INSTANCE_ID")
+_ENVIRONMENTS = (
+    "ENV", "ENVIRONMENT", "APP_ENV", "DJANGO_ENV", "FLASK_ENV", "FASTAPI_ENV", "PYTHON_ENV", "NODE_ENV",
+    "VERCEL_ENV", "RAILWAY_ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME", "SENTRY_ENVIRONMENT",
+)
+_warned_production = False
+
+
+def production():
+    """
+    The environment variable that says this is a production server, or None.
+    A siren() call left behind must not show customers' data there. Read on
+    every call, since projects load their .env after Python starts.
+    SIREN_ENABLED=1 keeps Siren on, SIREN_ENABLED=0 turns it off anywhere.
+    """
+    choice = os.environ.get("SIREN_ENABLED")
+    if choice:
+        return "SIREN_ENABLED" if choice.lower() in ("0", "false", "no", "off") else None
+    for name in _HOSTED:
+        if os.environ.get(name):
+            return name
+    for name in _ENVIRONMENTS:
+        if os.environ.get(name, "").lower() in ("production", "prod", "producao", "live"):
+            return name
+    return None
+
+
+def _is_on():
+    """Whether Siren may show anything here."""
+    global _warned_production
+    if not _SIREN_CONFIG["enabled"]:
+        return False
+    name = production()
+    if name and not _warned_production and name != "SIREN_ENABLED":
+        _warned_production = True
+        sys.stderr.write("Siren is off: %s says this is production. Set SIREN_ENABLED=1 to use it anyway.\n" % name)
+    return not name
+
+
 def _print_output(text):
     """Handle output according to configuration (stdout or logfile)."""
-    if _SIREN_CONFIG["quiet"]:
+    if _SIREN_CONFIG["quiet"] or not _is_on():
         return
 
     safe_print(text)
@@ -148,6 +187,8 @@ def _print_output(text):
 # Set by the VS Code extension: path of a JSON-lines file it watches to show
 # siren() values inline in the editor.
 EDITOR_EVENTS_ENV = "SIREN_VSCODE_EVENTS"
+MAX_EVENTS_FILE = 5000000  # the file starts again when it gets this big
+MAX_EVENT_VALUE = 100000  # characters
 
 
 def _emit_editor_event(frame, name, value_text, label=None, summary=None):
@@ -156,26 +197,30 @@ def _emit_editor_event(frame, name, value_text, label=None, summary=None):
 
 def _emit_at(filename, line, name, value_text, label=None, summary=None):
     path = os.environ.get(EDITOR_EVENTS_ENV)
-    if not path or _SIREN_CONFIG["quiet"]:
+    if not path or _SIREN_CONFIG["quiet"] or not _is_on():
         return
     try:
         import json
+
+        from .redact import redact_event
 
         event = {
             "file": os.path.abspath(filename),
             "line": line,
             "name": _ensure_text(name),
-            "value": _ensure_text(value_text),
+            "value": _ensure_text(value_text)[:MAX_EVENT_VALUE],
             "label": label,
             "ts": _format_timestamp(),
         }
         if summary:
             # One line for the end of the code line; "value" keeps the detail.
             event["summary"] = _ensure_text(summary)
-        payload = json.dumps(event, ensure_ascii=True) + "\n"
+        # Hidden before it is written: the file never holds the secret.
+        payload = json.dumps(redact_event(event), ensure_ascii=True) + "\n"
         if not isinstance(payload, text_type):
             payload = payload.decode("utf-8")
-        with io.open(path, "a", encoding="utf-8") as f:
+        full = os.path.exists(path) and os.path.getsize(path) > MAX_EVENTS_FILE
+        with io.open(path, "w" if full else "a", encoding="utf-8") as f:
             f.write(payload)
     except Exception:
         pass  # never let editor integration break the user's program
@@ -238,7 +283,7 @@ def _message(filename, line, text, name, label=None):
     itself) and report it to the editor at that line. Used by siren.info and
     @siren.trace, whose messages would otherwise point inside siren/core.py.
     """
-    if not _SIREN_CONFIG["enabled"]:
+    if not _is_on():
         return
     prefix = _fmt("{}[{} SIREN {} {}:{}]{}", COLOR, EMOJI, _format_timestamp(), _rel_path(filename), line, RESET)
     if label:
@@ -381,7 +426,7 @@ def siren(*values, **kwargs):
     siren(x, if_len_gt=100)
     """
 
-    if not _SIREN_CONFIG["enabled"]:
+    if not _is_on():
         if len(values) == 1:
             return values[0]
         return values
@@ -725,6 +770,8 @@ def breakpoint_debug():
         x = 42
         siren.breakpoint()  # Pauses here
     """
+    if not _is_on():
+        return
     frame = inspect.currentframe().f_back
     prefix = _prefix(frame, "BREAKPOINT")
 

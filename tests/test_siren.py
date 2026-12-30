@@ -779,19 +779,20 @@ class TestTraceKeepsFunctionIdentity(unittest.TestCase):
                 asyncio.run(boom())
         self.assertIn("Exception in boom -> ValueError: nope", out.getvalue())
 
-    def test_profile_keeps_name_and_awaits_async(self):
-        import asyncio
-        from siren import perf
+    def test_removed_online_calls_leave_the_code_working(self):
+        from siren import siren
 
-        @perf.profile
-        async def slow():
-            return 5
+        @siren.profile
+        def one():
+            return 1
 
-        with mock.patch.object(perf, "_record") as record:
-            self.assertEqual(asyncio.run(slow()), 5)
-        self.assertEqual(slow.__name__, "slow")
-        self.assertEqual(record.call_args[0][0], "slow")
-        self.assertTrue(record.call_args[0][2])  # ok=True
+        @siren.profile(label="x", min_duration_ms=5)
+        def two():
+            return 2
+
+        with mock.patch("sys.stdout", new_callable=io.StringIO):
+            with siren.profile_block("b"):
+                self.assertEqual((one(), two(), siren.report()), (1, 2, None))
 
 
 class TestMessagesPointAtUserCode(unittest.TestCase):

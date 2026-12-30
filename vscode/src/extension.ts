@@ -69,7 +69,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("siren.cleanWorkspace", () => cleanWorkspace(runtime, calls)),
     vscode.commands.registerCommand("siren.statusMenu", () => statusMenu(calls)),
     vscode.commands.registerCommand("siren.runDjango", () => runDjango(runtime)),
-    vscode.commands.registerCommand("siren.clearInlineValues", () => inline.clear()),
+    vscode.commands.registerCommand("siren.clearInlineValues", () => {
+      inline.clear();
+      runtime.clearEvents();
+    }),
     vscode.commands.registerCommand("siren.showOutput", () => showCapturedValues(inline, output)),
     vscode.commands.registerCommand("siren.runFile", (uri?: vscode.Uri) => runFile(runtime, uri)),
     vscode.commands.registerCommand("siren.checkQuality", () => quality.checkWorkspace()),

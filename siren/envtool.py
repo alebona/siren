@@ -10,23 +10,43 @@ from __future__ import print_function
 
 import argparse
 import io
+import re
 import sys
 
 from ._cli import banner
 from ._output import safe_print
 
 
+_KEY = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][\w.-]*)\s*=\s*(.*)$")
+
+
+def _closes(text, quote):
+    return quote in re.sub(r"\\.", "", text)
+
+
 def _parse_env_file(path):
+    """The names of the keys. A value can take several lines, as private keys
+    do: none of those lines may be taken for a key (see envFile.ts)."""
     keys = set()
     try:
         with io.open(path, "r", encoding="utf-8") as f:
+            until = None  # what ends the value being skipped
             for line in f:
                 line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
+                if until:
+                    if until in line if len(until) > 1 else _closes(line, until):
+                        until = None
                     continue
-                key = line.split("=", 1)[0].strip()
-                if key:
-                    keys.add(key)
+                match = _KEY.match(line)
+                encoded = re.match(r"[A-Za-z0-9+/]{16,}={1,2}$", line) and line.upper() != line != line.lower()
+                if not match or encoded:
+                    continue
+                keys.add(match.group(1))
+                value = match.group(2)
+                if value and value[0] in ("'", '"', "`") and not _closes(value[1:], value[0]):
+                    until = value[0]
+                elif "-----BEGIN" in value and "-----END" not in value:
+                    until = "-----END"
     except (IOError, OSError):
         return None
     return keys

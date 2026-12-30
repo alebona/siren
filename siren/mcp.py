@@ -18,6 +18,7 @@ import sys
 
 from . import envtool, snippets
 from ._bridge import op_quality
+from .projects import choose_events
 from .redact import redact_event, redact_text
 from .values import events_path, format_event, read_events
 
@@ -227,6 +228,7 @@ def _error(request_id, code, message):
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     root = os.path.abspath(args[args.index("--root") + 1] if "--root" in args else os.curdir)
+    choose_events([root])  # this project's values, whatever started this
     os.chdir(root)  # assistants start this from anywhere; paths are shown from the project
     stdin = getattr(sys.stdin, "buffer", sys.stdin)
     stdout = getattr(sys.stdout, "buffer", sys.stdout)

@@ -35,6 +35,11 @@ export interface ToolResult {
   stderr: string;
 }
 
+/** Siren's own tools never import from the project's folder (Python 3.11+). */
+function toolEnv(runtime: Runtime): NodeJS.ProcessEnv {
+  return { ...process.env, ...runtime.env(), PYTHONSAFEPATH: "1" };
+}
+
 /** Run `python -m <module> ...args` against the bundled runtime and capture output. */
 export async function runModule(
   runtime: Runtime,
@@ -48,7 +53,7 @@ export async function runModule(
     execFile(
       python,
       ["-m", module, ...args],
-      { cwd, env: { ...process.env, ...runtime.env() }, maxBuffer: 16 * 1024 * 1024 },
+      { cwd, env: toolEnv(runtime), maxBuffer: 16 * 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) {
           const detail = (stderr || stdout || error.message).trim();
@@ -74,7 +79,7 @@ export async function callBridge<T>(
   const python = await resolvePython(resource);
   return new Promise((resolve, reject) => {
     const child = spawn(python, ["-m", "siren._bridge"], {
-      env: { ...process.env, ...runtime.env() },
+      env: toolEnv(runtime),
       windowsHide: true,
     });
     let stdout = "";

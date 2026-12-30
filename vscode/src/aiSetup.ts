@@ -113,6 +113,14 @@ export function withServer(text: string, file: string, server?: { command: strin
   return Object.keys(config).length ? JSON.stringify(config, null, 2) + "\n" : "";
 }
 
+/** `text` (a .gitignore) with `name` ignored, once. */
+export function ignoring(text: string, name: string): string {
+  if (text.split(/\r?\n/).some((line) => line.trim().replace(/^\//, "") === name)) {
+    return text;
+  }
+  return `${text}${text && !text.endsWith("\n") ? "\n" : ""}/${name}\n`;
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -262,19 +270,31 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
   }
   if (connect) {
     const failed: string[] = [];
+    const created: string[] = [];
     for (const name of new Set(assistants.flatMap((a) => a.mcp))) {
       const file = path.join(root, name);
       const next = withServer(read(file), name, { command: python.exe, args: ["-m", "siren.mcp", "--root", root] });
       if (next === undefined) {
         failed.push(name);
       } else {
+        if (!fs.existsSync(file)) {
+          created.push(name);
+        }
         write(file, next);
       }
     }
     if (failed.length) {
       vscode.window.showWarningMessage(vscode.l10n.t("Siren: couldn't add the connection to {0}. The file has comments or isn't valid JSON, so Siren didn't change it.", failed.join(", ")));
     } else {
-      vscode.window.showInformationMessage(vscode.l10n.t("Siren: connection added. Restart your assistant and accept \"siren\" when it asks. The connection files hold paths from this computer, so don't commit them."));
+      const ignorePath = path.join(root, ".gitignore");
+      const missing = created.filter((name) => ignoring(read(ignorePath), name) !== read(ignorePath));
+      const ignore = vscode.l10n.t("Add to .gitignore");
+      const buttons = missing.length && fs.existsSync(path.join(root, ".git")) ? [ignore] : [];
+      void vscode.window.showInformationMessage(vscode.l10n.t("Siren: connection added. Restart your assistant and accept \"siren\" when it asks. The connection files hold paths from this computer, so don't commit them."), ...buttons).then((choice) => {
+        if (choice === ignore) {
+          write(ignorePath, missing.reduce(ignoring, read(ignorePath)));
+        }
+      });
     }
   } else if (!files) {
     disconnect(root); // "Only the Instructions" also takes back an earlier yes

@@ -19,13 +19,16 @@ import os
 import sys
 
 try:
-    from urllib.request import Request, urlopen
+    from urllib.parse import urlsplit
+    from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
     from urllib.error import HTTPError, URLError
 except ImportError:  # Python 2
-    from urllib2 import Request, urlopen, HTTPError, URLError
+    from urllib2 import HTTPRedirectHandler, HTTPSHandler, Request, build_opener, HTTPError, URLError
+    from urlparse import urlsplit
 
 from ._cli import banner
-from ._output import safe_print
+from ._output import checked_name, private_dir, safe_print, write_private
+from .redact import looks_secret
 
 # Some Python installs (notably Python 2.7 and old python.org builds on
 # macOS) don't have their SSL module wired up to the system's trusted root
@@ -43,11 +46,6 @@ try:
 except ImportError:
     _SSL_CONTEXT = None
 
-try:
-    text_type = unicode  # Python 2
-except NameError:
-    text_type = str  # Python 3
-
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 
 
@@ -62,10 +60,36 @@ class _MethodRequest(Request):
         return Request.get_method(self)
 
 
+def _origin(url):
+    parts = urlsplit(url)
+    return parts.scheme, parts.hostname, parts.port or {"http": 80, "https": 443}.get(parts.scheme)
+
+
+class _SafeRedirects(HTTPRedirectHandler):
+    """Another site must not get the credentials meant for the first one."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+        if new is not None and _origin(req.get_full_url()) != _origin(newurl):
+            for name in list(new.headers):
+                if looks_secret(name) or name.lower().startswith("x-"):
+                    del new.headers[name]
+        return new
+
+
+def _opener():
+    handlers = [_SafeRedirects()]
+    if _SSL_CONTEXT is not None:
+        handlers.append(HTTPSHandler(context=_SSL_CONTEXT))
+    return build_opener(*handlers)
+
+
 def send(method, url, headers=None, json_body=None, data=None, timeout=10.0):
     """
     Perform an HTTP request and return {"status", "reason", "headers", "body"}.
     """
+    if urlsplit(url).scheme.lower() not in ("http", "https"):
+        raise ValueError("Only http:// and https:// addresses work.")
     headers = dict(headers or {})
     body_bytes = None
 
@@ -78,7 +102,7 @@ def send(method, url, headers=None, json_body=None, data=None, timeout=10.0):
     request = _MethodRequest(url, data=body_bytes, headers=headers, method=method)
 
     try:
-        response = urlopen(request, timeout=timeout, context=_SSL_CONTEXT)
+        response = _opener().open(request, timeout=timeout)
         try:
             status = response.getcode()
             reason = getattr(response, "reason", "")
@@ -112,14 +136,11 @@ def _format_body(body_text):
 
 
 def _collections_dir():
-    path = os.path.join(os.path.expanduser("~"), ".siren", "http_collections")
-    if not os.path.isdir(path):
-        os.makedirs(path)
-    return path
+    return private_dir(os.path.join(os.path.expanduser("~"), ".siren", "http_collections"))
 
 
 def _collection_path(name):
-    return os.path.join(_collections_dir(), "{}.json".format(name))
+    return os.path.join(_collections_dir(), "{}.json".format(checked_name(name)))
 
 
 def save_collection(name, method, url, headers=None, json_body=None, data=None):
@@ -131,10 +152,7 @@ def save_collection(name, method, url, headers=None, json_body=None, data=None):
         "data": data,
     }
     content = json.dumps(payload, indent=2)
-    if not isinstance(content, text_type):
-        content = content.decode("utf-8")
-    with io.open(_collection_path(name), "w", encoding="utf-8") as f:
-        f.write(content)
+    write_private(_collection_path(name), content)
 
 
 def load_collection(name):
@@ -199,7 +217,7 @@ def main():
 
         if args.save:
             save_collection(args.save, args.command, args.url, headers, json_body, args.data)
-            safe_print(banner("HTTP", "saved as '{}'".format(args.save)))
+            safe_print(banner("HTTP", "saved as '{}', as plain text: keep real keys out of saved requests".format(args.save)))
 
         try:
             result = send(args.command, args.url, headers, json_body, args.data, args.timeout)
