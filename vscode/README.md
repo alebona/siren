@@ -92,6 +92,21 @@ The extension adds its bundled `siren` package to `PYTHONPATH` for integrated te
 | `siren.envCheck.enabled` | `true` | Compare `.env` with `.env.example`. |
 | `siren.pythonPath` | `""` | Interpreter for Siren's checks and tools. Empty uses the Python extension's selected interpreter, then `python`. |
 
+## Siren Pro
+
+Optional and paid, it comes inside this extension and turns on with a key from [getsiren.dev](https://getsiren.dev):
+
+![Siren Pro in the editor: the value of each variable at the end of its line](https://getsiren.dev/pro-valores.webp)
+
+- **Every value beside the code, without writing `siren(x)`**, in scripts, Django, Flask, FastAPI and notebooks.
+- **Errors on the line where they happen**, with the values that caused them.
+- **What changed since the last run**, highlighted, with the value from before.
+- **Your AI assistant can read all of it**, if you allow it.
+
+What is free stays free. Without a key, Siren Pro does not follow your programs, and nothing is sent. With a key, about once a day the extension asks Dodo Payments, which looks after the subscriptions, whether the key is still active; your code and values are never sent. Needs Python 3.8 or newer.
+
+This extension's code is open source, under the MIT licence. Siren Pro is the `pro/` folder of the published package, with a licence of its own, and its code isn't in the public repository.
+
 ## Found a bug? Have an idea?
 
 Open an [issue on GitHub](https://github.com/alebona/siren/issues/new/choose): there's a short form for each. English, Português or Español are all fine.

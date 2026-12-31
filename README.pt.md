@@ -140,7 +140,9 @@ Com a pasta `vscode/` aberta no VS Code, aperte F5 para testar a extensão numa 
 
 ### Publicação
 
-Atualize o `version` em `vscode/package.json` e adicione uma entrada em `vscode/CHANGELOG.md`, faça o merge na `main` e envie uma tag `vscode-v<versão>` na `main`. O [workflow de publicação](.github/workflows/publish-vscode.yml) roda todos os testes e publica no Marketplace.
+Atualize o `version` em `vscode/package.json` e adicione uma entrada em `vscode/CHANGELOG.md`, faça o merge na `main` e envie uma tag `vscode-v<versão>` na `main`. O [workflow de publicação](.github/workflows/publish-vscode.yml) roda todos os testes e publica no Marketplace e na Open VSX.
+
+O pacote publicado é esta extensão mais o Siren Pro, uma parte paga e opcional cujo código não está neste repositório. O workflow baixa esse pacote, aceita só o que tem o SHA-256 gravado em `vscode/release.sha256` e [confere](vscode/scripts/check_package.py) se tudo fora de `pro/` é o que este repositório compila. Para montar a extensão sem o Siren Pro, rode `npm ci && npx vsce package` em `vscode/`.
 
 ### O pacote `siren-debug` no PyPI
 

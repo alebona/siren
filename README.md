@@ -140,7 +140,9 @@ Press F5 in VS Code with the `vscode/` folder open to try the extension in a dev
 
 ### Releases
 
-Bump `version` in `vscode/package.json` and add a `vscode/CHANGELOG.md` entry, merge to `main`, then push a `vscode-v<version>` tag on `main`. The [publish workflow](.github/workflows/publish-vscode.yml) runs every test and publishes to the Marketplace.
+Bump `version` in `vscode/package.json` and add a `vscode/CHANGELOG.md` entry, merge to `main`, then push a `vscode-v<version>` tag on `main`. The [publish workflow](.github/workflows/publish-vscode.yml) runs every test and publishes to the Marketplace and Open VSX.
+
+The published package is this extension plus Siren Pro, an optional paid part whose code isn't in this repository. The workflow downloads that package, accepts only the one whose SHA-256 is in `vscode/release.sha256`, and [checks](vscode/scripts/check_package.py) that everything outside `pro/` is what this repository compiles to. To build the extension without Siren Pro, run `npm ci && npx vsce package` in `vscode/`.
 
 ### The `siren-debug` PyPI package
 
