@@ -1,11 +1,13 @@
 import io
+import os
 import shutil
 import sys
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
-from siren import quality
+from siren import _bridge, quality
 
 
 class TestDeadCode(unittest.TestCase):
@@ -65,6 +67,53 @@ class TestDeadCode(unittest.TestCase):
             OPS = dict((n, f) for n, f in globals().items() if n.startswith("op_"))
         """)
         self.assertEqual(quality.find_dead_code(source)["unused_defs"], [])
+
+    def test_django_finds_its_own_classes(self):
+        source = textwrap.dedent("""
+            class Order(models.Model):
+                pass
+
+            class Migration(migrations.Migration):
+                pass
+
+            class ShopConfig(AppConfig):
+                pass
+
+            class Command(BaseCommand):
+                pass
+
+            class Forgotten(forms.Form):
+                pass
+        """)
+        self.assertEqual([n for n, _ in quality.find_dead_code(source)["unused_defs"]], ["Forgotten"])
+
+    def test_what_another_file_uses_is_not_dead(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        files = {
+            "manage.py": "",
+            "shop/views.py": "def home(r):\n    pass\n\ndef forgotten(r):\n    pass\n\ndef by_path(r):\n    pass\n",
+            "shop/forms.py": "class OrderForm(forms.Form):\n    pass\n",
+            "shop/urls.py": "from . import views\nfrom .forms import OrderForm\n# forgotten\nurls = [views.home, 'shop.views.by_path']\n",
+            "env/pyvenv.cfg": "",
+            "env/lib.py": "forgotten()\n",
+        }
+        for name, text in files.items():
+            path = os.path.join(root, *name.split("/"))
+            if not os.path.isdir(os.path.dirname(path)):
+                os.makedirs(os.path.dirname(path))
+            with io.open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        def dead(path):
+            found = _bridge.op_quality({"path": path})["files"]
+            return [i["name"] for f in found for i in f["issues"] if i["kind"] == "unused-def"]
+
+        self.assertEqual(dead(root), ["forgotten"])
+        # One file alone, as the editor checks it: the rest of the project counts.
+        self.assertEqual(dead(os.path.join(root, "shop", "views.py")), ["forgotten"])
+        with mock.patch.object(quality, "MAX_FILES", 1):
+            self.assertEqual(dead(root), [])
 
     def test_ignores_future_imports(self):
         source = "from __future__ import print_function\nimport os\n"

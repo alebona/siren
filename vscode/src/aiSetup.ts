@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import type { EnvironmentInstaller } from "./environment";
+import { projectPython } from "./projectPython";
 
 /** Where everything an assistant needs to know is written, once. */
 const GUIDE_FILE = "SIREN.md";
@@ -220,6 +221,37 @@ export function turnOffForAiAssistants(): void {
 }
 
 /**
+ * A virtual environment created after the set up doesn't have Siren, and the
+ * instructions tell the assistant to use it: offer to enable it there.
+ */
+export function watchNewEnvironments(installer: EnvironmentInstaller): vscode.Disposable {
+  const asked = new Set<string>();
+  const offer = async (root: string) => {
+    if (asked.has(root) || !read(path.join(root, GUIDE_FILE)).includes(START) || !(await installer.misses(root).catch(() => false))) {
+      return;
+    }
+    asked.add(root);
+    const enable = vscode.l10n.t("Enable");
+    const choice = await vscode.window.showInformationMessage(
+      vscode.l10n.t("This project's virtual environment doesn't have Siren yet, so siren() fails in the programs your AI assistant runs. Enable it there?"),
+      enable,
+    );
+    if (choice === enable) {
+      await installer.enable(false, projectPython(root));
+    }
+  };
+  const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === "file");
+  const watchers = folders.map((folder) => {
+    void offer(folder.uri.fsPath);
+    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, "{.venv,venv}/pyvenv.cfg"), false, true, true);
+    // The file comes first and the interpreter a moment later.
+    watcher.onDidCreate(() => setTimeout(() => void offer(folder.uri.fsPath), 5000));
+    return watcher;
+  });
+  return vscode.Disposable.from(...watchers);
+}
+
+/**
  * Set a project up so AI assistants use Siren: make siren() available to
  * every program the project's Python runs (assistants run code outside VS
  * Code terminals), write SIREN.md, and point each chosen assistant to it.
@@ -254,7 +286,7 @@ export async function setUpForAiAssistants(installer: EnvironmentInstaller, file
     }
   }
 
-  const python = await installer.enable(true);
+  const python = await installer.enable(true, await installer.pythonFor(root));
   if (!python) {
     return; // the reason was shown
   }

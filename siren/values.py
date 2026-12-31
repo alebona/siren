@@ -48,6 +48,13 @@ def read_events(path):
     return events
 
 
+def in_file(event, name):
+    """Whether the event came from `name`: whole path parts, so app.py isn't myapp.py."""
+    path = os.path.normcase(event["file"])
+    wanted = os.path.normcase(os.path.normpath(name))
+    return path == os.path.normcase(os.path.abspath(name)) or (os.sep + path).endswith(os.sep + wanted.lstrip(os.sep))
+
+
 def _relative(path):
     try:
         rel = os.path.relpath(path)
@@ -85,11 +92,7 @@ def main(argv=None):
         return 0
     events = read_events(path) if os.path.exists(path) else []
     if only_file:
-        wanted = os.path.normcase(os.path.abspath(only_file))
-        events = [
-            e for e in events
-            if os.path.normcase(e["file"]) == wanted or os.path.normcase(e["file"]).endswith(os.path.normcase(only_file))
-        ]
+        events = [e for e in events if in_file(e, only_file)]
     events = events[-count:] if count > 0 else events
     events = [redact_event(e) for e in events]
     if as_json:

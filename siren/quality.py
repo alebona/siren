@@ -14,11 +14,13 @@ import argparse
 import ast
 import io
 import os
+import re
 import sys
 import tokenize
 
 from ._cli import banner
 from ._output import safe_print
+from .core import find_project_root
 
 try:
     text_type = unicode  # Python 2
@@ -58,7 +60,10 @@ def _iter_py_files(root):
         return
 
     for base, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if d.lower() not in IGNORE_DIRS]
+        dirs[:] = [
+            d for d in dirs
+            if d.lower() not in IGNORE_DIRS and not os.path.exists(os.path.join(base, d, "pyvenv.cfg"))
+        ]
         for name in files:
             if name.endswith(".py"):
                 yield os.path.join(base, name)
@@ -89,13 +94,80 @@ def _parse(source, filename):
 # deadcode
 # ---------------------------------------------------------------------------
 
+DJANGO_BASES = ("Model", "Migration", "AppConfig", "BaseCommand")
+
+# Files looked at to find where a name is used. In a folder bigger than this
+# nobody can tell in a reasonable time, so nothing is said.
+MAX_FILES = 5000
+
+
+def _last_name(node):
+    """`Model` for both Model and models.Model."""
+    return getattr(node, "attr", None) or getattr(node, "id", None)
+
+
+def _names_used(source, names):
+    """Which of `names` this source uses: in code, or in a dotted path such as "app.views.home"."""
+    found = set(re.findall(r"\b(?:%s)\b" % "|".join(re.escape(n) for n in names), source))
+    if not found:
+        return found
+    try:
+        tree = _parse(source, "<string>")
+    except (SyntaxError, ValueError):
+        return found
+    used = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Name, ast.Attribute)):
+            used.add(_last_name(node))
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            used.update(alias.name.split(".")[-1] for alias in node.names)
+        else:
+            text = getattr(node, "s", None) if type(node).__name__ == "Str" else getattr(node, "value", None)
+            if isinstance(text, (str, text_type)):
+                used.add(text.split(".")[-1])
+    return found & used
+
+
+def used_elsewhere(candidates, path):
+    """
+    `candidates` maps each file to names it defines and doesn't use. Returns
+    the (file, name) pairs that another file of the project uses. `path` is
+    what is being checked: the search covers the whole project around it.
+    """
+    pending = {}
+    for filepath, names in candidates.items():
+        for name in names:
+            pending.setdefault(name, set()).add(os.path.abspath(filepath))
+    used = set()
+    if not pending:
+        return used
+    start = os.path.abspath(path)
+    if os.path.isfile(start):
+        start = os.path.dirname(start)
+    for count, other in enumerate(_iter_py_files(find_project_root(start) or start)):
+        if not pending:
+            break
+        if count >= MAX_FILES:
+            return used | {(f, name) for name, files in pending.items() for f in files}
+        try:
+            found = _names_used(_read(other), pending)
+        except (IOError, OSError, UnicodeDecodeError):
+            continue
+        for name in found:
+            files = pending.pop(name)
+            own = files & {os.path.abspath(other)}  # its own file was already looked at
+            used.update((f, name) for f in files - own)
+            if own:
+                pending[name] = own
+    return used
+
+
 def find_dead_code(source, filename="<string>"):
     """
     Heuristic: unused imports, and module-level functions/classes never
     referenced by name anywhere else in the same file. This can't see
-    cross-file usage (e.g. something imported elsewhere from this module),
-    so treat module-level "unused defs" as candidates to double-check,
-    not certainties.
+    cross-file usage (e.g. something imported elsewhere from this module):
+    pass the "unused defs" to used_elsewhere() to look for it.
     """
     tree = _parse(source, filename)
 
@@ -135,6 +207,9 @@ def find_dead_code(source, filename="<string>"):
         # test functions/classes (unittest, pytest) and decorated defs
         # (@app.route, @pytest.fixture, @receiver, ...).
         if node.name.lower().startswith("test") or getattr(node, "decorator_list", None):
+            continue
+        # Django finds these by itself, without any code naming them.
+        if any(_last_name(base) in DJANGO_BASES for base in getattr(node, "bases", [])):
             continue
         defined[node.name] = node.lineno
 
@@ -232,19 +307,23 @@ def _report_unparseable(failed_files):
 def _run_deadcode(path):
     found_anything = False
     failed_files = []
+    results = []
     for filepath in _iter_py_files(path):
         try:
-            result = find_dead_code(_read(filepath), filepath)
+            results.append((filepath, find_dead_code(_read(filepath), filepath)))
         except SyntaxError as e:
             failed_files.append((filepath, e))
-            continue
+    used = used_elsewhere({f: [name for name, _ in r["unused_defs"]] for f, r in results}, path)
 
+    for filepath, result in results:
         for name, lineno in result["unused_imports"]:
             found_anything = True
             safe_print(banner("QUALITY", "{}:{} unused import '{}'".format(filepath, lineno, name)))
         for name, lineno in result["unused_defs"]:
+            if (os.path.abspath(filepath), name) in used:
+                continue
             found_anything = True
-            safe_print(banner("QUALITY", "{}:{} '{}' is never referenced in this file (candidate, may be used elsewhere)".format(filepath, lineno, name)))
+            safe_print(banner("QUALITY", "{}:{} '{}' isn't used in this project (candidate: something may call it by name)".format(filepath, lineno, name)))
 
     _report_unparseable(failed_files)
 

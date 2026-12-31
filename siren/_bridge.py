@@ -27,7 +27,7 @@ def _quality_file(path, threshold):
     for name, line in dead["unused_imports"]:
         issues.append({"line": line, "kind": "unused-import", "message": "'{}' is imported but never used".format(name), "name": name})
     for name, line in dead["unused_defs"]:
-        issues.append({"line": line, "kind": "unused-def", "message": "'{}' is never used in this file".format(name), "name": name})
+        issues.append({"line": line, "kind": "unused-def", "message": "'{}' isn't used in this project".format(name), "name": name})
     for kind, line, message in quality.find_lint_issues(source, path):
         issues.append({"line": line, "kind": kind, "message": message})
     for name, line, score in quality.find_complexity(source, path):
@@ -48,6 +48,10 @@ def op_quality(args):
             files.append({"file": os.path.abspath(path), "issues": _quality_file(path, threshold)})
         except (SyntaxError, ValueError, UnicodeDecodeError) as e:
             unparseable.append({"file": os.path.abspath(path), "error": str(e)})
+    dead = {f["file"]: [i["name"] for i in f["issues"] if i["kind"] == "unused-def"] for f in files}
+    used = quality.used_elsewhere(dead, args["path"])
+    for f in files:
+        f["issues"] = [i for i in f["issues"] if i["kind"] != "unused-def" or (f["file"], i["name"]) not in used]
     return {"files": files, "unparseable": unparseable}
 
 
