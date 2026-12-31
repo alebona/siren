@@ -1,6 +1,6 @@
-# Siren: inline Python debugging without `print()`
+# See Python variable values inline, without `print()`
 
-Write `siren(x)`, run your code, and see the value at the end of that line in the editor. When you're done, remove every call in one click.
+Write `siren(x)`, run your code, and the value shows at the end of that line, right in the editor. When you're done, remove every call in one click.
 
 ![Insert siren(), run the file, see the values inline, remove every call](media/demo.gif)
 
