@@ -375,6 +375,27 @@ export async function run(): Promise<void> {
     }
   });
 
+  await check("Set up for AI assistants uses the project's .venv, even when another Python is selected", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const venv = path.join(ws, ".venv");
+    execFileSync(process.platform === "win32" ? "python" : "python3", ["-m", "venv", venv]);
+    const venvPython = path.join(venv, process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.PYTHONPATH;
+    const run = () => execFileSync(venvPython, ["-c", "siren(1 + 1)"], { cwd: ws, env: cleanEnv, stdio: "pipe" }).toString();
+    assert.throws(run, /NameError/);
+    const config = vscode.workspace.getConfiguration("siren");
+    try {
+      await vscode.commands.executeCommand("siren.setUpAi", [".claude/rules/siren.md"]);
+      assert.match(run(), /2/);
+    } finally {
+      await vscode.commands.executeCommand("siren.turnOffAi");
+      await config.update("pythonPath", venvPython, vscode.ConfigurationTarget.Workspace);
+      await vscode.commands.executeCommand("siren.disableEnvironment");
+      await config.update("pythonPath", undefined, vscode.ConfigurationTarget.Workspace);
+    }
+  });
+
   await check("Enable for this environment: siren() works in a process started outside VS Code", async () => {
     const { execFileSync } = await import("node:child_process");
     const venv = path.join(ws, ".venv-enable");

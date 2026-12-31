@@ -165,5 +165,7 @@
   "{0} {1}: JSON body": "{0} {1}: cuerpo JSON",
   "{0}/{1} files": "{0}/{1} archivos",
   "Saved as plain text on this computer. Don't put real passwords or keys in it.": "Se guarda como texto sin formato en este equipo. No pongas contraseñas ni claves reales.",
-  "Add to .gitignore": "Añadir a .gitignore"
+  "Add to .gitignore": "Añadir a .gitignore",
+  "Enable": "Activar",
+  "This project's virtual environment doesn't have Siren yet, so siren() fails in the programs your AI assistant runs. Enable it there?": "El entorno virtual de este proyecto aún no tiene Siren, así que siren() falla en los programas que ejecuta tu asistente de IA. ¿Activarlo ahí?"
 }

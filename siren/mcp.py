@@ -20,7 +20,7 @@ from . import envtool, snippets
 from ._bridge import op_quality
 from .projects import choose_events
 from .redact import redact_event, redact_text
-from .values import events_path, format_event, read_events
+from .values import events_path, format_event, in_file, read_events
 
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_ITEMS = 100
@@ -62,10 +62,7 @@ def read_values(root, args):
         raise ToolError(u"Siren isn't enabled for this Python. In VS Code, run \"Siren: Set Up for AI Assistants\".")
     events = read_events(path) if os.path.exists(path) else []
     if args.get("file"):
-        # Whole path parts, so "views.py" doesn't match "old_views.py".
-        wanted = os.path.normcase(os.path.normpath(args["file"]))
-        events = [e for e in events
-                  if (os.sep + os.path.normcase(e["file"])).endswith(os.sep + wanted.lstrip(os.sep))]
+        events = [e for e in events if in_file(e, args["file"])]
     if not events:
         return u"No values captured. Add siren(x) to the code, run it, and read again."
     lines = []

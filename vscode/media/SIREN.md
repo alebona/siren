@@ -104,11 +104,14 @@ These print and are **not** listed by `siren.values` or `siren_values`. Read the
 
 ```python
 siren.diff(before, after)  # what changed between two dicts, lists or objects
-siren.memory(top=5)        # current and peak memory, and the 5 lines that use most
+siren.memory()             # starts counting: the first call has no number to show
+siren.memory(top=5)        # memory used since then, its peak, and the 5 lines that use most
 with siren.catch():        # print the traceback, then raise the exception again
     risky_call()
 siren.patch_requests()     # print every call made with requests (siren.patch_httpx() for httpx)
 ```
+
+`siren.memory()` counts only what is created after its first call. Call it before and after the code you want to measure.
 
 `siren.diff` changes nothing, but needs two separate objects: for something changed in place, keep a `copy.deepcopy()` from before.
 
@@ -186,7 +189,7 @@ They run on this computer and need nothing installed. Except for the two that so
 | Command | What it does |
 | --- | --- |
 | `python -m siren.quality lint PATH` | Bare `except:`, leftover breakpoints, TODOs |
-| `python -m siren.quality deadcode PATH` | Unused imports, and functions not used in their own file |
+| `python -m siren.quality deadcode PATH` | Unused imports, and functions and classes that no file of the project uses |
 | `python -m siren.quality complexity PATH` | Complexity of each function; above 10 is marked `[HIGH]` |
 | `python -m siren.envtool diff` | Keys that `.env` and `.env.example` don't share (names only) |
 | `python -m siren.imports --check FILE` | Whether the imports are in PEP 8 order |
@@ -195,7 +198,7 @@ They run on this computer and need nothing installed. Except for the two that so
 
 Before you sort imports, look at other files of the project. If their import groups have those comments, use `--comments` in the same language. A file that already has them keeps them without the option. Run it from the root of the project, on files inside it: that is how it tells the project's own modules from installed libraries.
 
-Exit code 1 means that something was found. "Not used in this file" isn't proof: search the whole project before you delete a function. Don't fix what these commands find outside the task you were given; mention it.
+Exit code 1 means that something was found. "Isn't used in this project" isn't proof: only Python files are searched, and something can be called by name from a template, a configuration file or another project. Check before you delete a function. Don't fix what these commands find outside the task you were given; mention it.
 
 ## Secrets and personal data
 
@@ -208,7 +211,7 @@ Exit code 1 means that something was found. "Not used in this file" isn't proof:
 
 | What you see | What to do |
 | --- | --- |
-| `NameError: name 'siren' is not defined` | Siren isn't enabled for this Python. Check that you are using the project's interpreter. If you are, ask the user to run **Siren: Set Up for AI Assistants** in VS Code |
+| `NameError: name 'siren' is not defined` | Siren isn't enabled for this Python. Check that you are using the project's interpreter. If you are, it was probably created after the set up, as a new `.venv` is: ask the user to accept when Siren offers to enable it, or to run **Siren: Set Up for AI Assistants** again in VS Code. Don't install anything |
 | `No module named 'siren'` | The same |
 | `No Siren values here: SIREN_VSCODE_EVENTS isn't set` | The same |
 | `Siren is off: ... says this is production` | An environment variable marks this as a production server. Don't turn Siren on there: run the code in development |

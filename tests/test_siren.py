@@ -607,13 +607,20 @@ class TestSirenCore(unittest.TestCase):
         original_stdout = sys.stdout
         sys.stdout = captured
 
+        core.tracemalloc.stop()
         try:
             core.memory()
-            output = captured.getvalue()
+            first = captured.getvalue()
+            data = [str(i) for i in range(1000)]  # noqa: F841
+            core.memory()
+            output = captured.getvalue()[len(first):]
         finally:
             sys.stdout = original_stdout
 
+        self.assertIn("counting from here", first)
+        self.assertNotIn("current=", first)
         self.assertIn("current=", output)
+        self.assertNotIn("current=0.0B", output)
         self.assertIn("peak=", output)
 
     def test_memory_top_allocations(self):
@@ -622,6 +629,7 @@ class TestSirenCore(unittest.TestCase):
         sys.stdout = captured
 
         try:
+            core.memory()
             leftover = [str(i) for i in range(1000)]  # noqa: F841
             core.memory(top=3)
             output = captured.getvalue()

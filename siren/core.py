@@ -809,10 +809,14 @@ def _format_bytes(num_bytes):
 
 def memory(label=None, top=0):
     """
-    Print current/peak traced memory usage.
+    Print current/peak memory used since the first call.
+
+    Python only counts what is created after the counting starts, so the
+    first call has no number to show. Call it before and after the code.
 
     Usage:
-        siren.memory()
+        siren.memory()       # starts counting
+        siren.memory()       # what the code in between uses
         siren.memory(top=5)  # also show the top 5 allocation sites
     """
     frame = inspect.currentframe().f_back
@@ -824,6 +828,11 @@ def memory(label=None, top=0):
 
     if not tracemalloc.is_tracing():
         tracemalloc.start()
+        _print_output(_fmt(
+            "{} {}counting from here on; what was already in memory isn't included. Call siren.memory() again after the code you want to measure{}",
+            prefix, COLOR, RESET
+        ))
+        return
 
     current, peak = tracemalloc.get_traced_memory()
     _print_output(_fmt("{} {}current={} peak={}{}", 

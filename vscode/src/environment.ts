@@ -4,6 +4,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { disconnect } from "./aiSetup";
 import { PTH_NAME, rememberPth } from "./installed";
+import { projectPython } from "./projectPython";
 import { resolvePython } from "./python";
 import { Runtime } from "./runtime";
 
@@ -112,9 +113,22 @@ export class EnvironmentInstaller implements vscode.Disposable {
     await this.context.globalState.update(STATE_KEY, files);
   }
 
+  /**
+   * The Python an assistant runs in this project: its virtual environment,
+   * even when the editor has a global Python selected.
+   */
+  async pythonFor(root: string): Promise<string> {
+    const selected = await resolvePython(vscode.window.activeTextEditor?.document.uri);
+    const own = projectPython(root);
+    if (!own || vscode.workspace.getConfiguration("siren").get<string>("pythonPath")) {
+      return selected;
+    }
+    return (await locate(selected).catch(() => undefined))?.venv ? selected : own;
+  }
+
   /** Returns the Python it was enabled for, or undefined if it failed (the error is shown). */
-  async enable(quiet = false): Promise<{ version: string; exe: string } | undefined> {
-    const python = await resolvePython(vscode.window.activeTextEditor?.document.uri);
+  async enable(quiet = false, chosen?: string): Promise<{ version: string; exe: string } | undefined> {
+    const python = chosen ?? (await resolvePython(vscode.window.activeTextEditor?.document.uri));
     try {
       const where = await locate(python);
       fs.mkdirSync(where.dir, { recursive: true });
@@ -134,6 +148,12 @@ export class EnvironmentInstaller implements vscode.Disposable {
       );
       return undefined;
     }
+  }
+
+  /** Whether this project's virtual environment was left without Siren. */
+  async misses(root: string): Promise<boolean> {
+    const python = projectPython(root);
+    return python !== undefined && !fs.existsSync(path.join((await locate(python)).dir, PTH_NAME));
   }
 
   async disable(): Promise<void> {

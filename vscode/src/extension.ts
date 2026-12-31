@@ -3,13 +3,14 @@ import * as vscode from "vscode";
 import { pythonEditor, trackPythonEditors } from "./editors";
 import { ActionsView } from "./actions";
 import { EnvChecker } from "./envCheck";
-import { setUpForAiAssistants, turnOffForAiAssistants } from "./aiSetup";
+import { setUpForAiAssistants, turnOffForAiAssistants, watchNewEnvironments } from "./aiSetup";
 import { EnvironmentInstaller } from "./environment";
 import { ImportOrganizer } from "./organizeImports";
 import { PylanceStub } from "./pylanceStub";
 import { CallHighlighter } from "./highlight";
 import { RequestsView } from "./http";
 import { InlineValues } from "./inlineValues";
+import { startPro } from "./pro";
 import { resolvePython, runModule } from "./python";
 import { QualityChecker } from "./quality";
 import { Runtime } from "./runtime";
@@ -50,6 +51,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("siren.setUpAi", (files?: string[], connect?: boolean) =>
       setUpForAiAssistants(installer, files, connect),
     ),
+    watchNewEnvironments(installer),
     vscode.commands.registerCommand("siren.turnOffAi", turnOffForAiAssistants),
     new ImportOrganizer(runtime),
     new PylanceStub(context),
@@ -79,6 +81,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("siren.checkQualityFile", () => quality.checkActiveFile()),
     vscode.commands.registerCommand("siren.newFromTemplate", (uri?: vscode.Uri) => newFromTemplate(runtime, uri)),
   );
+  void startPro(context, (line) => output.appendLine(line));
 }
 
 export function deactivate(): void {}

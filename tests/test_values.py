@@ -46,8 +46,11 @@ class TestValues(unittest.TestCase):
         _, out = self.run_main("-n", "1")
         self.assertIn("items = [1, 2]", out)
         self.assertNotIn("total", out)
-        _, out = self.run_main("--file", "views.py")
-        self.assertEqual(len(out.strip().splitlines()), 2)
+        for name in ("views.py", "app/views.py", "./app/views.py", os.path.abspath("app/views.py")):
+            _, out = self.run_main("--file", name)
+            self.assertEqual(len(out.strip().splitlines()), 2, name)
+        _, out = self.run_main("--file", "iews.py")  # as app.py used to bring myapp.py too
+        self.assertNotIn("total", out)
 
     def test_json_for_agents(self):
         _, out = self.run_main("--json")

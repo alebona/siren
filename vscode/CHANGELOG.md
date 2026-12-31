@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Unused functions and classes are looked up in the whole project**, so Django views, forms, models and migrations are no longer listed as unused. What nobody uses still is.
+- **A new `.venv` gets Siren too.** If you set up an AI assistant and create the virtual environment later, Siren offers to enable it there. **Set up for AI assistants** now picks the project's `.venv` when a global Python is selected.
+- `python -m siren.values --file app.py` no longer brings the values of `myapp.py`.
+- The first `siren.memory()` says that it starts counting there, instead of showing `0.0B`.
+
 ## 1.6.3
 
 A release about privacy. Updating is recommended.

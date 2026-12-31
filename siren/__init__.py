@@ -45,8 +45,8 @@ siren.perf_flush = perf_flush
 
 def _load_pro():
     """
-    Siren Pro is a separate extension. It names its folder in SIREN_PRO, in
-    the terminals it reaches; without it, nothing here runs.
+    Siren Pro comes in the extension only. It names its folder in SIREN_PRO,
+    in the terminals it reaches; without it, nothing here runs.
     """
     folder = os.environ.get("SIREN_PRO")
     if folder and sys.version_info >= (3, 8):
