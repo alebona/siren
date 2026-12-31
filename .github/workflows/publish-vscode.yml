@@ -57,13 +57,14 @@ jobs:
         npm test
         xvfb-run -a npm run test:integration
 
-    - name: Package
-      # The extension lives in vscode/, so relative links in its README need
-      # that folder in their GitHub URLs (vsce would leave it out).
-      run: >-
-        npx vsce package -o siren.vsix
-        --baseContentUrl https://github.com/alebona/siren/blob/HEAD/vscode
-        --baseImagesUrl https://github.com/alebona/siren/raw/HEAD/vscode
+    # The published package also has Siren Pro, whose code isn't in this
+    # repository (see README). It is built there from this same commit, served
+    # by Siren's own site, and used only if it is the file recorded here.
+    - name: Get the package
+      run: |
+        curl --fail --silent --show-error --output siren.vsix "https://getsiren.dev/siren-${TAG#vscode-v}.vsix"
+        echo "$(cat release.sha256)  siren.vsix" | sha256sum --check --strict
+        python scripts/check_package.py siren.vsix
 
     - name: Publish to the VS Code Marketplace (Trusted Publishing)
       if: ${{ github.event_name == 'push' }}

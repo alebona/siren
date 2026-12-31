@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.7.0
+
+- **Siren Pro is here, inside this extension.** It is optional and paid: the value of every variable beside the code without writing `siren(x)`, errors on the line where they happen, what changed since the last run, and all of it readable by your AI assistant if you allow it. Subscribe from the **Siren Pro** section of the side bar or at [getsiren.dev](https://getsiren.dev).
+- **Everything that was free stays free.** Without a key, no part of Siren Pro follows your programs.
+- **Siren has its own tab**, with your account, what is free and what is Pro, and the settings used most: the gear at the top of the side bar.
 
 - **Unused functions and classes are looked up in the whole project**, so Django views, forms, models and migrations are no longer listed as unused. What nobody uses still is.
 - **A new `.venv` gets Siren too.** If you set up an AI assistant and create the virtual environment later, Siren offers to enable it there. **Set up for AI assistants** now picks the project's `.venv` when a global Python is selected.
