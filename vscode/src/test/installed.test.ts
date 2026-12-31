@@ -23,8 +23,11 @@ test("uninstalling takes back what this editor installed, and nothing else", () 
   const theirs = put("other", "siren-vscode.pth");
   const stranger = put("venv", "important.pth");
   const events = put("ws", "events.jsonl");
+  const own = put("project", "alebona.siren", "events.jsonl");
+  const others = [put("project", "alebona.siren", "last-run.json"), put("project", "another.extension", "x")];
   fs.mkdirSync(at("code", "alebona.siren"), { recursive: true });
   setProjects(at("code", "alebona.siren", "projects.json"), [at("loja")], events);
+  setProjects(at("code", "alebona.siren", "projects.json"), [at("site")], own);
   rememberFolder(at("ext-a", "siren-1"), at("code", "alebona.siren"), list);
   rememberPth(at("ext-a", "siren-1"), [mine, stranger], list);
   rememberPth(at("ext-b", "siren-1"), [theirs], list);
@@ -32,6 +35,7 @@ test("uninstalling takes back what this editor installed, and nothing else", () 
   removeInstalled(at("ext-a", "siren-2"), list);
 
   assert.deepEqual([mine, events, at("code", "alebona.siren"), theirs, stranger].map((f) => fs.existsSync(f)), [false, false, false, true, true]);
+  assert.deepEqual([own, ...others].map((f) => fs.existsSync(f)), [false, false, true]);
   assert.deepEqual(readInstalled(list).map((e) => e.pth), [[theirs]]);
 });
 

@@ -53,6 +53,7 @@ export class Runtime implements vscode.Disposable {
     );
     rememberFolder(context.extensionPath, context.globalStorageUri.fsPath);
 
+    context.environmentVariableCollection.clear(); // what an earlier version left
     this.applyTerminalEnv();
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
@@ -92,7 +93,9 @@ export class Runtime implements vscode.Disposable {
 
   private applyTerminalEnv(): void {
     const collection = this.context.environmentVariableCollection;
-    collection.clear();
+    // Only these two: Siren Pro keeps its own variables in the same collection.
+    collection.delete("PYTHONPATH");
+    collection.delete(EVENTS_ENV);
     if (!enabled()) {
       return;
     }

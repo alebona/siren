@@ -3,3 +3,5 @@ out/
 python/siren/
 *.vsix
 .vscode-test/
+# Siren Pro is closed source: it must never be committed here.
+pro/

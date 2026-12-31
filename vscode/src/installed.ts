@@ -72,6 +72,9 @@ export function removeInstalled(extensionPath: string, file = INSTALLED_FILE): v
     for (const events of Object.values(readProjects(path.join(entry.storage, "projects.json")))) {
       if (path.basename(events) === "events.jsonl") {
         fs.rmSync(events, { force: true });
+        if (path.basename(path.dirname(events)) === "alebona.siren") {
+          fs.rmSync(path.dirname(events), { recursive: true, force: true }); // Siren's own folder in that project
+        }
       }
     }
     fs.rmSync(entry.storage, { recursive: true, force: true });
