@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+
+- **A name that says what it does**: Siren is now listed as "Siren: Python Inline Values & Print Debugging". It is the same extension, with the same settings and commands.
+
 ## 1.7.0
 
 - **Siren Pro is here, inside this extension.** It is optional and paid: the value of every variable beside the code without writing `siren(x)`, errors on the line where they happen, what changed since the last run, and all of it readable by your AI assistant if you allow it. Subscribe from the **Siren Pro** section of the side bar or at [getsiren.dev](https://getsiren.dev).
