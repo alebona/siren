@@ -11,6 +11,7 @@ from .core import (
     diff, breakpoint_debug, memory, catch,
 )
 from .http_patch import patch_requests, unpatch_requests, patch_httpx, unpatch_httpx
+from .pro import load as load_pro
 from .projects import choose_events
 from .removed import report, profile, profile_block, perf_flush
 
@@ -43,19 +44,5 @@ siren.profile_block = profile_block
 siren.perf_flush = perf_flush
 
 
-def _load_pro():
-    """
-    Siren Pro comes in the extension only. It names its folder in SIREN_PRO,
-    in the terminals it reaches; without it, nothing here runs.
-    """
-    folder = os.environ.get("SIREN_PRO")
-    if folder and sys.version_info >= (3, 8):
-        sys.path.append(folder)
-        try:
-            import siren_pro  # noqa: F401
-        except Exception:
-            pass  # never let it break the user's program
-
-
 choose_events()
-_load_pro()
+load_pro()

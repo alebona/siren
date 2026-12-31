@@ -16,7 +16,7 @@ import json
 import os
 import sys
 
-from . import envtool, snippets
+from . import envtool, pro, snippets
 from ._bridge import op_quality
 from .projects import choose_events
 from .redact import redact_event, redact_text
@@ -169,13 +169,18 @@ TOOLS = {
 }
 
 
+def _tools():
+    """Siren's tools, and Siren Pro's when the user has it and allowed them."""
+    return dict(pro.tools(), **TOOLS)
+
+
 def _text(value):
     return value if isinstance(value, text_type) else value.decode("utf-8", "replace")
 
 
 def call_tool(root, name, args):
     try:
-        text, failed = TOOLS[name]["handler"](root, args), False
+        text, failed = _tools()[name]["handler"](root, args), False
     except ToolError as e:
         text, failed = e.args[0], True
     except Exception as e:  # its message could quote what was being read
@@ -207,10 +212,10 @@ def handle(root, request):
         result = {"tools": [
             {"name": name, "description": t["description"], "inputSchema": t["inputSchema"],
              "annotations": {"readOnlyHint": True, "openWorldHint": False}}
-            for name, t in sorted(TOOLS.items())
+            for name, t in sorted(_tools().items())
         ]}
     elif method == "tools/call":
-        if params.get("name") not in TOOLS:
+        if params.get("name") not in _tools():
             return _error(request["id"], -32602, "Unknown tool")
         result = call_tool(root, params["name"], params.get("arguments") or {})
     else:
